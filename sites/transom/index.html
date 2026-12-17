@@ -143,6 +143,8 @@ section{padding:clamp(60px,9vw,112px) 0}
 .box.t{border-color:var(--accent);background:rgba(255,107,87,.1)}
 .arrow{font-family:var(--mono);color:var(--on-dark-muted);font-size:.8rem;text-align:center}
 
+.more{margin:0 0 32px;font-size:.98rem;color:var(--on-dark-muted)}
+.more a{color:#fff;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .pilot{background:linear-gradient(120deg,var(--navy-3),var(--navy));border-radius:30px;padding:clamp(28px,5vw,56px);color:var(--on-dark);position:relative;overflow:hidden}
 .pilot::after{content:"";position:absolute;right:-80px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,87,.4),transparent 70%)}
 .pilot p{max-width:40rem;color:var(--on-dark-muted);font-size:1.12rem;position:relative;z-index:1}
@@ -175,6 +177,7 @@ footer a{color:#fff;text-underline-offset:3px}
    <li><a href="#flow">Journey</a></li>
    <li><a href="#fault">Fault reports</a></li>
    <li><a href="#trust">Trust</a></li>
+   <li><a href="how-it-works.html">How it works</a></li>
    <li><a href="#pilot">Pilot</a></li>
   </ul>
   <span class="pill">Pilot in preparation</span>
@@ -188,8 +191,8 @@ footer a{color:#fff;text-underline-offset:3px}
    <h1>Every call, text and email <span class="grad">answered.</span> Nothing lost.</h1>
    <p class="lede">Transom is an AI assistant that picks up the phone, replies to texts and emails, and moves work along, so your property managers stay on the work that needs a person.</p>
    <div class="cta">
-    <a class="btn primary" href="#fault">See a fault report flow</a>
-    <a class="btn ghost" href="#pilot">Pilot status</a>
+    <a class="btn primary" href="how-it-works.html#trace">See a recorded example</a>
+    <a class="btn ghost" href="how-it-works.html">Technical walkthrough</a>
    </div>
    <div class="modes" aria-label="Operating modes"><span>demo</span><span>trial</span><span>live</span><span>role-based sign-in</span></div>
   </div>
@@ -285,6 +288,7 @@ footer a{color:#fff;text-underline-offset:3px}
    <div class="arrow">↔ calls · texts · emails</div>
    <div class="box">Tenants &amp; owners</div>
   </div>
+  <p class="more"><a href="how-it-works.html">See a recorded demo trace, the full architecture diagram, and the exact read-only Palace contract →</a></p>
   <div class="trust">
    <div class="rv"><h3>Read-only by design</h3><p>Transom’s access to Palace is read-only. It can’t change your records.</p></div>
    <div class="rv"><h3>Role-based sign-in</h3><p>Team members sign in with a role, so people see what suits their job.</p></div>

@@ -1,0 +1,269 @@
+{
+  "recordedAt": "2026-12-17T21:21:00Z",
+  "traceWindowNz": "18 Dec 2026, 10:21–10:24 am NZDT",
+  "environment": "Transom demo mode (DEMO_MODE=true, DATABASE_URL empty, sample data, outbound suppressed)",
+  "notice": "Sample data only. No real calls, texts, emails or Palace requests were made or sent.",
+  "palaceSync": {
+    "properties": 6,
+    "tenancies": 6,
+    "contacts": 14,
+    "reminders": 11,
+    "syncedAt": "2026-12-17T21:23:41.145Z",
+    "source": "demo"
+  },
+  "faultReport": {
+    "reportIdempotencyKey": "demo-trace-kitchen-tap-001",
+    "troubleshootRequest": {
+      "propertyCode": "PROP-1001",
+      "category": "Plumbing",
+      "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor."
+    },
+    "troubleshootResponse": {
+      "isEmergency": false,
+      "needsConfirmation": false,
+      "matchedKeywords": [],
+      "immediateAction": "Try these safe self-checks first. If anything feels unsafe or the issue continues, submit the fault report and we'll get it to the property manager.",
+      "steps": [
+        "If water is leaking, turn off the local isolation valve (under the sink or behind the toilet) if you can do so safely.",
+        "Place a bucket or towel to catch drips and take a clear photo of the leak area for the property manager.",
+        "Check if the issue is only one tap or the whole property (this helps identify if it's a local washer or a supply issue).",
+        "If water is flowing uncontrollably, cannot be isolated, or is near power points, treat as urgent and report immediately."
+      ],
+      "estimatedCalloutSavedNzd": 0,
+      "source": "fallback",
+      "emergency": false,
+      "checks": [
+        "If water is leaking, turn off the local isolation valve (under the sink or behind the toilet) if you can do so safely.",
+        "Place a bucket or towel to catch drips and take a clear photo of the leak area for the property manager.",
+        "Check if the issue is only one tap or the whole property (this helps identify if it's a local washer or a supply issue).",
+        "If water is flowing uncontrollably, cannot be isolated, or is near power points, treat as urgent and report immediately."
+      ],
+      "summary": "Try these safe self-checks first. If anything feels unsafe or the issue continues, submit the fault report and we'll get it to the property manager."
+    },
+    "reportRequest": {
+      "propertyCode": "PROP-1001",
+      "tenantName": "Wiremu Te Kanawa",
+      "tenantPhone": "021 444 1001",
+      "category": "Plumbing",
+      "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.",
+      "troubleshootingSummary": "Tenant checked the isolation valve under the sink; drip continued. No water near power points."
+    },
+    "reportResponse": {
+      "id": "maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996",
+      "propertyCode": "PROP-1001",
+      "propertyAddress": "12 Remuera Road, Remuera, Auckland",
+      "tenantName": "Wiremu Te Kanawa",
+      "tenantPhone": "021 444 1001",
+      "category": "Plumbing",
+      "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.",
+      "urgency": "routine",
+      "routedTo": "property_manager",
+      "troubleshootingSummary": "Tenant checked the isolation valve under the sink; drip continued. No water near power points.",
+      "resolvedByAi": false,
+      "status": "needs_approval",
+      "createdAt": "2026-12-17T21:21:19.126Z",
+      "ticket": {
+        "id": "maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996",
+        "propertyCode": "PROP-1001",
+        "propertyAddress": "12 Remuera Road, Remuera, Auckland",
+        "tenantName": "Wiremu Te Kanawa",
+        "tenantPhone": "021 444 1001",
+        "category": "Plumbing",
+        "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.",
+        "urgency": "routine",
+        "routedTo": "property_manager",
+        "troubleshootingSummary": "Tenant checked the isolation valve under the sink; drip continued. No water near power points.",
+        "resolvedByAi": false,
+        "status": "needs_approval",
+        "createdAt": "2026-12-17T21:21:19.126Z"
+      },
+      "emergency": false,
+      "idempotentReplay": false
+    },
+    "dispatchRequest": {
+      "supplierIdOrName": "Tui Plumbing"
+    },
+    "dispatchResponse": {
+      "id": "maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996",
+      "propertyCode": "PROP-1001",
+      "propertyAddress": "12 Remuera Road, Remuera, Auckland",
+      "tenantName": "Wiremu Te Kanawa",
+      "tenantPhone": "021 444 1001",
+      "category": "Plumbing",
+      "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.",
+      "urgency": "routine",
+      "routedTo": "property_manager",
+      "troubleshootingSummary": "Tenant checked the isolation valve under the sink; drip continued. No water near power points.",
+      "resolvedByAi": false,
+      "status": "dispatched",
+      "createdAt": "2026-12-17T21:21:19.126Z",
+      "assignedSupplierName": "Tui Plumbing",
+      "assignedSupplierPhone": "+64 21 555 0304",
+      "assignedSupplierEmail": "jobs@tuiplumbing.co.nz",
+      "assignedSupplierCanText": true,
+      "assignedSupplierPhoneKind": "mobile",
+      "approvedBy": "principal@agency.co.nz",
+      "approvedAt": "2026-12-17T21:21:24.397Z",
+      "dispatchedAt": "2026-12-17T21:21:24.397Z"
+    },
+    "palaceWorkOrderResponse": {
+      "ticketId": "maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996",
+      "checklistText": "MRI Palace work order / invoice checklist (copy-paste)\n-----------------------------------------------------\nReference: PROP-1001-4996\nStatus: Dispatched\nUrgency: Routine\nCategory: Plumbing\nProperty: 12 Remuera Road, Remuera, Auckland (PROP-1001)\nTenant: Wiremu Te Kanawa (021 444 1001)\nReported: 18/12/2026, 10:21 am\nIssue reported: The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.\nTroubleshooting done: Tenant checked the isolation valve under the sink; drip continued. No water near power points.\nResolved by AI (no callout): No\nAssigned supplier: Tui Plumbing | +64 21 555 0304 | jobs@tuiplumbing.co.nz\nApproved by: principal@agency.co.nz\nApproved at: 18/12/2026, 10:21 am\nDispatched at: 18/12/2026, 10:21 am\nCompleted at: -\nPhotos: None attached\n\nPalace steps (manual entry):\n1. Open the property in MRI Palace and confirm tenant/property details match.\n2. Create or update the work order with the issue, urgency, and supplier above.\n3. Paste the troubleshooting/notes and attach photos/invoices.\n4. Record approval, dispatch, and completion dates.\n5. If resolved by AI, record as no-charge / callout avoided (NZ$180 saved).",
+      "ticket": {
+        "id": "maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996",
+        "propertyCode": "PROP-1001",
+        "propertyAddress": "12 Remuera Road, Remuera, Auckland",
+        "tenantName": "Wiremu Te Kanawa",
+        "tenantPhone": "021 444 1001",
+        "category": "Plumbing",
+        "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.",
+        "urgency": "routine",
+        "routedTo": "property_manager",
+        "troubleshootingSummary": "Tenant checked the isolation valve under the sink; drip continued. No water near power points.",
+        "resolvedByAi": false,
+        "status": "dispatched",
+        "createdAt": "2026-12-17T21:21:19.126Z",
+        "assignedSupplierName": "Tui Plumbing",
+        "assignedSupplierPhone": "+64 21 555 0304",
+        "assignedSupplierEmail": "jobs@tuiplumbing.co.nz",
+        "assignedSupplierCanText": true,
+        "assignedSupplierPhoneKind": "mobile",
+        "approvedBy": "principal@agency.co.nz",
+        "approvedAt": "2026-12-17T21:21:24.397Z",
+        "dispatchedAt": "2026-12-17T21:21:24.397Z"
+      }
+    }
+  },
+  "receptionistConsole": {
+    "request": {
+      "sessionId": "console_demo_trace_02",
+      "phone": "021 444 1001",
+      "utterance": "Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop"
+    },
+    "turnResponse": {
+      "sessionId": "console_demo_trace_02",
+      "opening": "This call is answered by Transom, Aotearoa Property Management's automated assistant, and may be recorded and transcribed. Kia ora Wiremu. Press 1 if you own a rental, press 2 if you're a tenant, or press 3 if you're a tradie. Or just tell me what you need. How can I help you today?",
+      "reply": "Thanks Wiremu, that would be logged as a maintenance job and our maintenance team will be in touch. (Test call — nothing was saved.) If it gets worse, or you smell gas or see water coming in, call us straight back. Anything else?",
+      "intent": "tenant_fault",
+      "emergency": false,
+      "refused": false,
+      "endCall": false,
+      "verified": true,
+      "caller": {
+        "known": true,
+        "firstName": "Wiremu",
+        "kind": "tenant"
+      },
+      "actions": [
+        "Test call: would log a maintenance job: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop (nothing saved)"
+      ],
+      "summary": {
+        "headline": "Wiremu Te Kanawa reported a fault: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop.",
+        "caller": {
+          "name": "Wiremu Te Kanawa",
+          "role": "tenant",
+          "phone": "021 444 1001",
+          "known": true,
+          "property": "12 Remuera Road"
+        },
+        "intent": "tenant_fault",
+        "outcome": "Test call: fault would be logged as a job (nothing saved)",
+        "actions": [
+          "Test call: would log a maintenance job: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop (nothing saved)"
+        ],
+        "followUps": [
+          "Test call only: a real job like this would need approving and a tradie sending"
+        ],
+        "urgency": "routine",
+        "assignedTo": "Sarah Bennett",
+        "test": true,
+        "createdAt": "2026-12-17T21:24:11.714Z"
+      },
+      "emailPreview": {
+        "subject": "Call from Wiremu Te Kanawa: fault report",
+        "body": "Kia ora Sarah,\n\nWiremu Te Kanawa reported a fault: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop.\n\nUrgency: Routine\nOutcome: Test call: fault would be logged as a job (nothing saved)\n\nWhat we did:\n- Test call: would log a maintenance job: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop (nothing saved)\n\nNeeds you:\n- Test call only: a real job like this would need approving and a tradie sending\n\nCaller: Wiremu Te Kanawa (tenant, in Palace or Transom)\nNumber: 021 444 1001\nProperty: 12 Remuera Road\nCall: 18/12/2026 10:24 am (under a minute)\n\nWhat was said:\nCaller: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop\nAssistant: Thanks Wiremu, that would be logged as a maintenance job and our maintenance team will be in touch. (Test call — nothing was saved.) If it gets worse, or you smell gas or see water coming in, call us straight back. Anything else?",
+        "to": "team@example.co.nz"
+      }
+    },
+    "endResponse": {
+      "summary": {
+        "headline": "Wiremu Te Kanawa reported a fault: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop.",
+        "caller": {
+          "name": "Wiremu Te Kanawa",
+          "role": "tenant",
+          "phone": "021 444 1001",
+          "known": true,
+          "property": "12 Remuera Road"
+        },
+        "intent": "tenant_fault",
+        "outcome": "Test call: fault would be logged as a job (nothing saved)",
+        "actions": [
+          "Test call: would log a maintenance job: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop (nothing saved)"
+        ],
+        "followUps": [
+          "Test call only: a real job like this would need approving and a tradie sending"
+        ],
+        "urgency": "routine",
+        "assignedTo": "Sarah Bennett",
+        "test": true,
+        "createdAt": "2026-12-17T21:24:11.720Z"
+      },
+      "emailPreview": {
+        "subject": "Call from Wiremu Te Kanawa: fault report",
+        "body": "Kia ora Sarah,\n\nWiremu Te Kanawa reported a fault: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop.\n\nUrgency: Routine\nOutcome: Test call: fault would be logged as a job (nothing saved)\n\nWhat we did:\n- Test call: would log a maintenance job: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop (nothing saved)\n\nNeeds you:\n- Test call only: a real job like this would need approving and a tradie sending\n\nCaller: Wiremu Te Kanawa (tenant, in Palace or Transom)\nNumber: 021 444 1001\nProperty: 12 Remuera Road\nCall: 18/12/2026 10:24 am (under a minute)\n\nWhat was said:\nCaller: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop\nAssistant: Thanks Wiremu, that would be logged as a maintenance job and our maintenance team will be in touch. (Test call — nothing was saved.) If it gets worse, or you smell gas or see water coming in, call us straight back. Anything else?",
+        "to": "team@example.co.nz"
+      },
+      "emailed": false
+    }
+  },
+  "health": {
+    "status": "ok",
+    "persistence": {
+      "mode": "memory",
+      "healthy": true,
+      "lastSavedAt": null
+    },
+    "providers": {
+      "sms": "missing",
+      "email": "missing",
+      "voice": "missing"
+    },
+    "bookingBaseUrl": {
+      "configured": false
+    },
+    "webhooks": {
+      "telnyx": "unsigned_demo",
+      "inbound": "unsigned_demo",
+      "postmark": "unsigned_demo",
+      "mailgun": "unsigned_demo"
+    },
+    "dataRegion": "australiaeast",
+    "recordings": {
+      "on": true,
+      "storageRegion": null,
+      "matchesDataRegion": false
+    },
+    "palaceLastSyncedAt": "2026-12-17T21:21:07.058Z",
+    "sampleContacts": {
+      "onCallPhone": true,
+      "agencyEmail": true
+    },
+    "demoMode": true,
+    "counts": {
+      "enquiries": 4,
+      "callLogs": 3,
+      "bookings": 1,
+      "palaceProperties": 6,
+      "palaceContacts": 14,
+      "maintenanceTickets": 3
+    }
+  },
+  "watchdogSummary": {
+    "dot": "amber",
+    "urgent": 0,
+    "warning": 0,
+    "info": 1,
+    "lastTickAt": "2026-12-17T21:23:21.385Z",
+    "watchdogStalled": false
+  }
+}

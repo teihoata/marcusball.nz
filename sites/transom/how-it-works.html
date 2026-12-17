@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Transom works — recorded demo trace and architecture</title>
+<meta name="description" content="A recorded fault report from Transom's demo build, with real API responses, an architecture diagram and the read-only MRI Palace integration contract.">
+<meta name="theme-color" content="#0a1230">
+<style>
+:root{
+  --navy:#0a1230; --navy-2:#111b45; --navy-3:#1a2760;
+  --ink:#0d1533; --muted:#4a5578; --on-dark:#e8ecfa; --on-dark-muted:#b4bddc;
+  --accent:#ff6b57; --accent-d:#c8321f; --blue:#5b8cff; --green:#34d399; --amber:#f59e0b;
+  --bg:#f5f7fc; --card:#fff; --line:#dfe4f2;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.6;font-size:1.0625rem;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:#000;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(18px,4vw,36px)}
+h1,h2,h3,h4{line-height:1.1;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(2.35rem,6.4vw,4.5rem);font-weight:800}
+h2{font-size:clamp(1.85rem,4.2vw,2.9rem);font-weight:800}
+h3{font-size:1.17rem;font-weight:750;letter-spacing:-.01em}
+h4{font-size:.96rem;font-weight:750}
+p{margin:0}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-d);font-weight:700;margin:0 0 14px}
+.dark .eyebrow{color:#ff9a8b}
+.grad{background:linear-gradient(100deg,#ff6b57,#ffb199 55%,#9db8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:50;background:rgba(10,18,48,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:58px;gap:14px}
+.brand{font-weight:800;font-size:1.15rem;color:#fff;text-decoration:none;letter-spacing:-.02em;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.brand i{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--blue));display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;left:3px;right:3px;top:9px;height:2px;background:var(--navy)}
+nav.top ul{display:flex;gap:2px;list-style:none;margin:0;padding:0;flex-wrap:wrap;justify-content:flex-end}
+nav.top ul a{color:var(--on-dark-muted);text-decoration:none;font-size:.88rem;padding:8px 11px;border-radius:99px;white-space:nowrap}
+nav.top ul a:hover{color:#fff;background:rgba(255,255,255,.08)}
+nav.top .back{color:#fff;font-size:.86rem;text-decoration:none;padding:8px 12px;border:1px solid rgba(255,255,255,.25);border-radius:99px;white-space:nowrap}
+nav.top .back:hover{background:rgba(255,255,255,.1)}
+@media(max-width:760px){nav.top ul{display:none}}
+
+/* dark sections */
+.dark{background:var(--navy);color:var(--on-dark)}
+.hero{position:relative;overflow:hidden;padding:clamp(48px,7vw,86px) 0 clamp(50px,7vw,82px);background:
+ radial-gradient(900px 500px at 85% -10%,rgba(91,140,255,.35),transparent 60%),
+ radial-gradient(700px 500px at 0% 100%,rgba(255,107,87,.22),transparent 60%),var(--navy)}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,62px);align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr}}
+.lede{font-size:clamp(1.06rem,1.8vw,1.23rem);color:var(--on-dark-muted);max-width:36em;margin:20px 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-block;padding:13px 22px;border-radius:99px;font-weight:700;text-decoration:none;font-size:.96rem;transition:transform .2s,box-shadow .2s,background .2s}
+.btn.primary{background:var(--accent);color:#1a0703}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,107,87,.4)}
+.btn.ghost{border:1.5px solid rgba(255,255,255,.35);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:26px}
+.modes span{font-family:var(--mono);font-size:.75rem;padding:5px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.22);color:var(--on-dark-muted)}
+.glance{background:linear-gradient(180deg,#16215a,#0d1640);border:1px solid rgba(255,255,255,.14);border-radius:26px;padding:24px;box-shadow:0 30px 65px -25px rgba(0,0,0,.7),0 0 0 6px rgba(255,255,255,.025)}
+.glance h2{font-size:1.08rem;font-weight:750;letter-spacing:-.01em;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.glance h2 span{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:#8ff0c5;font-weight:700}
+.glance dl{margin:0;display:grid;gap:11px}
+.glance dl div{display:grid;grid-template-columns:74px 1fr;gap:10px;padding-top:11px;border-top:1px solid rgba(255,255,255,.09)}
+.glance dt{font-family:var(--mono);font-size:.67rem;letter-spacing:.08em;text-transform:uppercase;color:var(--on-dark-muted);padding-top:2px}
+.glance dd{margin:0;font-size:.88rem;line-height:1.45;color:#fff;overflow-wrap:anywhere}
+.glance code{font-family:var(--mono);font-size:.79em;color:#cfe0ff}
+
+/* general sections */
+section{padding:clamp(58px,8vw,100px) 0}
+.head{max-width:48rem;margin-bottom:clamp(28px,4vw,48px)}
+.head p{color:var(--muted);font-size:1.1rem;margin:14px 0 0}
+.dark .head p{color:var(--on-dark-muted)}
+.notice{display:flex;gap:12px;align-items:flex-start;background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:16px;padding:16px 18px;margin-bottom:34px;font-size:.96rem;line-height:1.5}
+.notice b{font-weight:750}
+.notice .ic{flex:none;width:22px;height:22px;border-radius:50%;background:#ffedd5;color:#c2410c;display:grid;place-items:center;font-weight:800;font-size:.8rem;margin-top:2px}
+
+/* trace timeline */
+.trace-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;align-items:start}
+@media(max-width:960px){.trace-layout{grid-template-columns:1fr}}
+.trace-layout > *{min-width:0}
+.timeline{display:grid;gap:20px;min-width:0}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:0 14px 28px -26px rgba(17,27,69,.35);position:relative;min-width:0}
+.step-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.step-no{font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-d);background:#fff1ee;border:1px solid #fed3cc;border-radius:99px;padding:4px 10px}
+.time{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.step h3{margin-bottom:8px}
+.step p{color:var(--muted);font-size:.97rem}
+.endpoint{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:13px 0 9px;font-family:var(--mono);font-size:.78rem}
+.method{font-weight:800;padding:3px 7px;border-radius:6px;background:#eaf0ff;color:#2445a8;letter-spacing:.04em}
+.method.post{background:#fff0ec;color:#b5321f}
+.method.get{background:#e9fbf3;color:#126a4d}
+.path{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.note{margin-top:11px;padding:11px 13px;border-left:3px solid var(--blue);background:#f5f8ff;border-radius:0 10px 10px 0;color:#32416b;font-size:.9rem;line-height:1.5}
+.note.green{border-color:var(--green);background:#f2fcf8;color:#155e49}
+.note.warn{border-color:var(--amber);background:#fffbeb;color:#713f12}
+.code{margin:10px 0 0;padding:14px 15px;border-radius:12px;background:#0d1533;color:#e8ecfa;font-family:var(--mono);font-size:.78rem;line-height:1.58;overflow:auto;max-width:100%;tab-size:2;white-space:pre}
+.code.scroll{max-height:360px}
+.code.light{background:#f8faff;color:#1a274c;border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere}
+.code-label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.copy{font:inherit;letter-spacing:inherit;text-transform:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:4px 10px;cursor:pointer}
+.copy:hover{border-color:#b7c4ee}
+.side{position:sticky;top:80px;display:grid;gap:16px}
+@media(max-width:960px){.side{position:static}}
+.side-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:19px}
+.side-card h3{font-size:.78rem;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.side-card ul{margin:0;padding:0;list-style:none;display:grid;gap:9px;font-size:.87rem;color:var(--muted);line-height:1.45}
+.side-card li strong{color:var(--ink)}
+.side-card .kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.82rem}
+.side-card .kv:first-of-type{border-top:0;padding-top:0}
+.side-card .kv span{color:var(--muted)}
+.side-card .kv b{font-family:var(--mono);font-size:.78rem;color:var(--ink);text-align:right}
+
+/* architecture diagram */
+.diagram-shell{background:#fff;border-radius:26px;padding:clamp(12px,2vw,22px);border:1px solid var(--line);box-shadow:0 26px 50px -34px rgba(0,0,0,.55);overflow-x:auto}
+.diagram-shell svg{display:block;width:100%;min-width:980px;height:auto}
+.diagram-caption{margin-top:18px;color:var(--on-dark-muted);font-size:.9rem;max-width:56rem}
+.diagram-notes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
+@media(max-width:900px){.diagram-notes{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.diagram-notes{grid-template-columns:1fr}}
+.dnote{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:18px}
+.dnote h3{font-size:.95rem;margin-bottom:7px}
+.dnote p{font-size:.86rem;color:var(--on-dark-muted);line-height:1.5}
+
+/* palace */
+.palace-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,50px);align-items:start}
+.palace-grid > *{min-width:0}
+.pcard > div{min-width:0}
+@media(max-width:900px){.palace-grid{grid-template-columns:minmax(0,1fr)}}
+.flow-cards{display:grid;gap:12px;counter-reset:pc}
+.pcard{display:grid;grid-template-columns:44px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.pcard::before{counter-increment:pc;content:counter(pc);width:42px;height:42px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800}
+.pcard h3{margin-bottom:5px}
+.pcard p{color:var(--muted);font-size:.93rem;line-height:1.5}
+.diagram-readonly{background:var(--navy);color:var(--on-dark);border-radius:24px;padding:clamp(20px,3vw,30px);border:1px solid rgba(255,255,255,.1);box-shadow:0 26px 55px -32px rgba(10,18,48,.55)}
+.diagram-readonly h3{color:#fff;margin-bottom:8px}
+.diagram-readonly > p{color:var(--on-dark-muted);font-size:.94rem}
+.flow3{display:grid;gap:10px;margin-top:20px}
+.f3box{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);border-radius:14px;padding:14px 16px}
+.f3box.green{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.09)}
+.f3box h4{color:#fff;margin-bottom:4px}
+.f3box p{color:var(--on-dark-muted);font-size:.87rem;line-height:1.45}
+.f3arrow{font-family:var(--mono);font-size:.72rem;color:var(--on-dark-muted);padding-left:16px}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+@media(max-width:540px){.facts{grid-template-columns:1fr}}
+.fact{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:17px}
+.fact h4{margin-bottom:5px}
+.fact p{color:var(--muted);font-size:.88rem;line-height:1.48}
+.fact code{font-family:var(--mono);font-size:.82em;background:#eef2fb;border-radius:5px;padding:1px 4px;overflow-wrap:anywhere}
+.endpoint-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:.88rem;table-layout:auto;overflow-wrap:anywhere}
+.endpoint-table th,.endpoint-table td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.endpoint-table th{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.endpoint-table td:first-child{font-family:var(--mono);font-size:.8rem;color:#126a4d;font-weight:700}
+
+/* limits + guardrails */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:900px){.grid3{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.grid3{grid-template-columns:1fr}}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+.gcard h3{margin-bottom:8px}
+.gcard p{color:var(--muted);font-size:.93rem;line-height:1.55}
+.gcard ul{margin:8px 0 0;padding-left:1.1rem;color:var(--muted);font-size:.92rem;line-height:1.55}
+.limits{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:800px){.limits{grid-template-columns:1fr}}
+.limit-box{border-radius:20px;padding:22px;border:1px solid var(--line);background:#fff}
+.limit-box.yes{background:#f3fcf8;border-color:#bbf0dc}
+.limit-box.no{background:#fffbeb;border-color:#fde68a}
+.limit-box h3{margin-bottom:10px}
+.limit-box ul{margin:0;padding-left:1.1rem;display:grid;gap:7px;font-size:.92rem;color:#334155;line-height:1.5}
+.limit-box li strong{color:var(--ink)}
+footer{background:var(--navy);color:var(--on-dark-muted);padding:40px 0;font-size:.93rem}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{color:#fff;text-underline-offset:3px}
+footer .flinks{display:flex;gap:18px;flex-wrap:wrap}
+.rv{opacity:0;transform:translateY(20px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.nojs .rv{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body class="nojs">
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="top" aria-label="Primary">
+ <div class="wrap">
+  <a class="brand" href="index.html"><i aria-hidden="true"></i>Transom</a>
+  <ul>
+   <li><a href="#trace">Recorded trace</a></li>
+   <li><a href="#architecture">Architecture</a></li>
+   <li><a href="#palace">Palace integration</a></li>
+   <li><a href="#limits">Limits &amp; guardrails</a></li>
+  </ul>
+  <a class="back" href="index.html">← Back to Transom</a>
+ </div>
+</nav>
+
+<header class="hero dark" id="top">
+ <div class="wrap hero-grid">
+  <div>
+   <p class="eyebrow">Technical walkthrough</p>
+   <h1>How Transom works, <span class="grad">in the open.</span></h1>
+   <p class="lede">A recorded fault report from the working demo build — with the actual API responses — plus the architecture and the read-only MRI Palace integration behind it. Sample data only; nothing left the machine.</p>
+   <div class="cta">
+    <a class="btn primary" href="#trace">Read the recorded trace</a>
+    <a class="btn ghost" href="#architecture">See the architecture</a>
+    <a class="btn ghost" href="demo-trace.json" download>Download raw trace JSON ↓</a>
+   </div>
+   <div class="modes" aria-label="Trace metadata"><span>Recorded 18 Dec 2026</span><span>Demo mode</span><span>No outbound sent</span><span>Sample data</span></div>
+  </div>
+  <aside class="glance" aria-label="Trace at a glance">
+   <h2>Trace at a glance <span>demo · verified</span></h2>
+   <dl>
+    <div><dt>Fault</dt><dd>Leaking kitchen tap at <code>12 Remuera Road</code>, reported 10:21 am NZDT</dd></div>
+    <div><dt>Ticket</dt><dd><code>maint_2b2bc532…4996</code> — routine, waits for PM approval</dd></div>
+    <div><dt>Dispatch</dt><dd>PM dispatches <code>Tui Plumbing</code>; work-order text/email logged only</dd></div>
+    <div><dt>Palace</dt><dd>Read-only sync returned 6 properties, 6 tenancies, 14 contacts. <b>0 writes.</b></dd></div>
+    <div><dt>Voice</dt><dd>Receptionist test recognises Wiremu, intent <code>tenant_fault</code>, nothing saved</dd></div>
+    <div><dt>Next</dt><dd>Hand-off is a copy-paste Palace work-order checklist</dd></div>
+   </dl>
+  </aside>
+ </div>
+</header>
+
+<main id="main">
+
+<section id="trace">
+ <div class="wrap">
+  <div class="head rv">
+   <p class="eyebrow">Recorded demo trace</p>
+   <h2>One fault report, end to end.</h2>
+   <p>Recorded from Transom's demo API on 18 December 2026, 10:21–10:24 am NZDT. Timestamps, IDs and response fragments below are from that run. The full responses are in the <a href="demo-trace.json" download>trace JSON</a>.</p>
+  </div>
+
+  <div class="notice rv" role="note">
+   <span class="ic" aria-hidden="true">i</span>
+   <p><b>Demo mode — nothing was sent.</b> SMS, email and voice providers are intentionally unset. Transom records what it would send, labels it as demo, and sends nothing. Names, phone numbers and addresses are seeded sample data (<code>example.co.nz</code> addresses).</p>
+  </div>
+
+  <div class="trace-layout">
+   <div class="timeline">
+
+    <article class="step rv">
+     <div class="step-head"><span class="step-no">Step 1</span><span class="time">10:21:07 am NZDT · 2026-12-17T21:21:07Z</span></div>
+     <h3>Palace data is read into a local copy</h3>
+     <p>A sync pulls the Palace dataset into Transom's own store. This run uses the built-in sample dataset because demo mode is on. In live mode the same adapter makes HTTPS GET calls to MRI Palace with HTTP Basic auth.</p>
+     <div class="endpoint"><span class="method post">POST</span><span class="path">/api/palace/sync</span></div>
+     <div class="code-label"><span>response · data</span></div>
+     <pre class="code light" tabindex="0">{
+  "properties": 6,
+  "tenancies": 6,
+  "contacts": 14,
+  "reminders": 11,
+  "syncedAt": "2026-12-17T21:21:14.216Z",
+  "source": "demo"
+}</pre>
+     <p class="note green">The Palace client is GET-only by construction. No method in the adapter creates, edits or deletes a Palace record.</p>
+    </article>
+
+    <article class="step rv">
+     <div class="step-head"><span class="step-no">Step 2</span><span class="time">10:21:19 am NZDT</span></div>
+     <h3>The tenant gets safe quick checks, then submits the fault</h3>
+     <p>The tenant report page sends the description to Transom first. Transom confirms it is not an emergency and returns plain-language checks. With no Azure AI model key configured in demo mode, the rule-based fallback supplies the checks and the response says so.</p>
+     <div class="endpoint"><span class="method post">POST</span><span class="path">/api/maintenance/troubleshoot</span></div>
+     <div class="code-label"><span>request body</span></div>
+     <pre class="code light" tabindex="0">{
+  "propertyCode": "PROP-1001",
+  "category": "Plumbing",
+  "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor."
+}</pre>
+     <div class="code-label"><span>response · data (excerpt)</span></div>
+     <pre class="code light" tabindex="0">{
+  "isEmergency": false,
+  "needsConfirmation": false,
+  "source": "fallback",
+  "immediateAction": "Try these safe self-checks first. If anything feels unsafe or the issue continues, submit the fault report and we'll get it to the property manager.",
+  "steps": [
+    "If water is leaking, turn off the local isolation valve (under the sink or behind the toilet) if you can do so safely.",
+    "Place a bucket or towel to catch drips and take a clear photo of the leak area for the property manager.",
+    "Check if the issue is only one tap or the whole property (this helps identify if it's a local washer or a supply issue).",
+    "If water is flowing uncontrollably, cannot be isolated, or is near power points, treat as urgent and report immediately."
+  ]
+}</pre>
+    </article>
+
+    <article class="step rv">
+     <div class="step-head"><span class="step-no">Step 3</span><span class="time">10:21:19 am NZDT</span></div>
+     <h3>A structured maintenance ticket is created</h3>
+     <p>The report is idempotent (the key below can be retried without duplicating the ticket). It is routine, so no on-call escalation fires; the ticket waits for a property manager to approve a tradie.</p>
+     <div class="endpoint"><span class="method post">POST</span><span class="path">/api/maintenance/report</span></div>
+     <div class="code-label"><span>Idempotency-Key: demo-trace-kitchen-tap-001 · request body</span></div>
+     <pre class="code light" tabindex="0">{
+  "propertyCode": "PROP-1001",
+  "tenantName": "Wiremu Te Kanawa",
+  "tenantPhone": "021 444 1001",
+  "category": "Plumbing",
+  "description": "The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.",
+  "troubleshootingSummary": "Tenant checked the isolation valve under the sink; drip continued. No water near power points."
+}</pre>
+     <div class="code-label"><span>response · 201 · data (key fields)</span></div>
+     <pre class="code light" tabindex="0">{
+  "id": "maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996",
+  "propertyAddress": "12 Remuera Road, Remuera, Auckland",
+  "tenantName": "Wiremu Te Kanawa",
+  "category": "Plumbing",
+  "urgency": "routine",
+  "routedTo": "property_manager",
+  "status": "needs_approval",
+  "createdAt": "2026-12-17T21:21:19.126Z",
+  "emergency": false,
+  "idempotentReplay": false
+}</pre>
+    </article>
+
+    <article class="step rv">
+     <div class="step-head"><span class="step-no">Step 4</span><span class="time">10:21:24 am NZDT</span></div>
+     <h3>A property manager dispatches Tui Plumbing</h3>
+     <p>The PM chooses a supplier from the supplier list and confirms dispatch. Transom records the approval and prepares a work order. This supplier has a mobile number, so the dispatch path can text and email; in demo mode it logs the send instead of sending it.</p>
+     <div class="endpoint"><span class="method post">POST</span><span class="path">/api/maintenance/maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996/dispatch</span></div>
+     <div class="code-label"><span>request body · {"supplierIdOrName":"Tui Plumbing"}</span></div>
+     <div class="code-label"><span>response · data (key fields)</span></div>
+     <pre class="code light" tabindex="0">{
+  "id": "maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996",
+  "status": "dispatched",
+  "assignedSupplierName": "Tui Plumbing",
+  "assignedSupplierPhone": "+64 21 555 0304",
+  "assignedSupplierEmail": "jobs@tuiplumbing.co.nz",
+  "assignedSupplierCanText": true,
+  "assignedSupplierPhoneKind": "mobile",
+  "approvedBy": "principal@agency.co.nz",
+  "approvedAt": "2026-12-17T21:21:24.397Z",
+  "dispatchedAt": "2026-12-17T21:21:24.397Z"
+}</pre>
+     <p class="note warn">Today a routine fault is dispatched by a person, not automatically. The supplier list and matching behaviour are covered honestly under <a href="#limits">Limits &amp; guardrails</a>.</p>
+    </article>
+
+    <article class="step rv">
+     <div class="step-head"><span class="step-no">Step 5</span><span class="time">10:21:24 am NZDT</span></div>
+     <h3>The Palace hand-off is a copy-paste checklist, not a write</h3>
+     <p>Transom produces the exact text a staff member needs to key into MRI Palace. This is the actual <code>checklistText</code> returned for the ticket:</p>
+     <div class="endpoint"><span class="method get">GET</span><span class="path">/api/maintenance/maint_2b2bc532-35b4-4c0d-9db7-c4dca97e4996/palace-work-order</span></div>
+     <div class="code-label"><span>response · data.checklistText</span></div>
+     <pre class="code light" id="checklist" tabindex="0">MRI Palace work order / invoice checklist (copy-paste)
+-----------------------------------------------------
+Reference: PROP-1001-4996
+Status: Dispatched
+Urgency: Routine
+Category: Plumbing
+Property: 12 Remuera Road, Remuera, Auckland (PROP-1001)
+Tenant: Wiremu Te Kanawa (021 444 1001)
+Reported: 18/12/2026, 10:21 am
+Issue reported: The kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.
+Troubleshooting done: Tenant checked the isolation valve under the sink; drip continued. No water near power points.
+Resolved by AI (no callout): No
+Assigned supplier: Tui Plumbing | +64 21 555 0304 | jobs@tuiplumbing.co.nz
+Approved by: principal@agency.co.nz
+Approved at: 18/12/2026, 10:21 am
+Dispatched at: 18/12/2026, 10:21 am
+Completed at: -
+Photos: None attached
+
+Palace steps (manual entry):
+1. Open the property in MRI Palace and confirm tenant/property details match.
+2. Create or update the work order with the issue, urgency, and supplier above.
+3. Paste the troubleshooting/notes and attach photos/invoices.
+4. Record approval, dispatch, and completion dates.
+5. If resolved by AI, record as no-charge / callout avoided (NZ$180 saved).</pre>
+    </article>
+
+    <article class="step rv">
+     <div class="step-head"><span class="step-no">Step 6</span><span class="time">10:24:11 am NZDT</span></div>
+     <h3>An “Ask the receptionist” test call recognises the caller</h3>
+     <p>The same receptionist used for live calls can be tested from the dashboard with outbound suppressed. Wiremu's number matches the sample Palace contact, so the opening greets him by first name and the turn is labelled a tenant fault. The final response says explicitly that it was a test and nothing was saved or emailed.</p>
+     <div class="endpoint"><span class="method post">POST</span><span class="path">/api/receptionist/console/turn</span></div>
+     <div class="code-label"><span>request body</span></div>
+     <pre class="code light" tabindex="0">{
+  "sessionId": "console_demo_trace_02",
+  "phone": "021 444 1001",
+  "utterance": "Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop"
+}</pre>
+     <div class="code-label"><span>response · data (key fields)</span></div>
+     <pre class="code light" tabindex="0">{
+  "opening": "This call is answered by Transom, Aotearoa Property Management's automated assistant, and may be recorded and transcribed. Kia ora Wiremu. Press 1 if you own a rental, press 2 if you're a tenant, or press 3 if you're a tradie. Or just tell me what you need. How can I help you today?",
+  "reply": "Thanks Wiremu, that would be logged as a maintenance job and our maintenance team will be in touch. (Test call — nothing was saved.) If it gets worse, or you smell gas or see water coming in, call us straight back. Anything else?",
+  "caller": { "known": true, "firstName": "Wiremu", "kind": "tenant" },
+  "verified": true,
+  "intent": "tenant_fault",
+  "emergency": false,
+  "refused": false,
+  "summary": {
+    "headline": "Wiremu Te Kanawa reported a fault: Hi, the kitchen tap is leaking at 12 Remuera Road and it won’t stop.",
+    "assignedTo": "Sarah Bennett",
+    "urgency": "routine",
+    "test": true
+  }
+}</pre>
+     <p class="note">The console ran inside <code>runWithoutOutbound</code>. The end-call response returned <code>"emailed": false</code>; the email preview exists only as text in the response.</p>
+    </article>
+
+    <article class="step rv">
+     <div class="step-head"><span class="step-no">Step 7</span><span class="time">10:23:52 am NZDT</span></div>
+     <h3>The system reports its own demo state</h3>
+     <p>The same API reports that it is in demo mode and that its providers are not configured. This is the honest-state check behind the labels above:</p>
+     <div class="endpoint"><span class="method get">GET</span><span class="path">/api/health</span></div>
+     <pre class="code light" tabindex="0">{
+  "status": "ok",
+  "persistence": { "mode": "memory", "healthy": true, "lastSavedAt": null },
+  "providers": { "sms": "missing", "email": "missing", "voice": "missing" },
+  "webhooks": {
+    "telnyx": "unsigned_demo",
+    "inbound": "unsigned_demo",
+    "postmark": "unsigned_demo",
+    "mailgun": "unsigned_demo"
+  },
+  "sampleContacts": { "onCallPhone": true, "agencyEmail": true },
+  "demoMode": true,
+  "counts": {
+    "enquiries": 4, "callLogs": 3, "bookings": 1,
+    "palaceProperties": 6, "palaceContacts": 14, "maintenanceTickets": 3
+  }
+}</pre>
+     <div class="endpoint"><span class="method get">GET</span><span class="path">/api/watchdog/summary</span></div>
+     <pre class="code light" tabindex="0">{
+  "dot": "amber",
+  "urgent": 0,
+  "warning": 0,
+  "info": 1,
+  "lastTickAt": "2026-12-17T21:23:21.385Z",
+  "watchdogStalled": false
+}</pre>
+     <p class="note">The one amber item is an informational reminder because no emergency-line test had been run in this fresh demo session — 0 urgent and 0 warnings. <code>GET /api/health/live</code> returned HTTP 200 at 10:23:52 am.</p>
+    </article>
+   </div>
+
+   <aside class="side" aria-label="Recorded environment details">
+    <div class="side-card">
+     <h3>Recorded environment</h3>
+     <div class="kv"><span>Mode</span><b>demo</b></div>
+     <div class="kv"><span>Storage</span><b>memory</b></div>
+     <div class="kv"><span>SMS / email / voice</span><b>missing</b></div>
+     <div class="kv"><span>Palace source</span><b>sample data</b></div>
+     <div class="kv"><span>Outbound sent</span><b>none</b></div>
+    </div>
+    <div class="side-card">
+     <h3>Try the same shape</h3>
+     <ul>
+      <li><strong>Real API, no secrets:</strong> demo mode needs no provider keys and labels every unconfigured provider.</li>
+      <li><strong>Same response envelope:</strong> success is <code>{"status":"ok","data":…}</code>; failure is <code>{"status":"error","error":…}</code>.</li>
+      <li><strong>No hidden side effects:</strong> report and dispatch accept an <code>Idempotency-Key</code> and replay safely.</li>
+     </ul>
+    </div>
+   </aside>
+  </div>
+ </div>
+</section>
+
+<section id="architecture" class="dark">
+ <div class="wrap">
+  <div class="head rv">
+   <p class="eyebrow">System architecture</p>
+   <h2>One picture of how the parts fit.</h2>
+   <p>Transom is a Next.js front end and an Express API, with every outside service behind an adapter. Demo mode swaps adapters for deterministic fakes; live mode uses the real provider or says honestly that it is not configured.</p>
+  </div>
+
+  <div class="diagram-shell rv">
+   <svg viewBox="0 0 1120 840" role="img" aria-labelledby="archTitle archDesc" xmlns="http://www.w3.org/2000/svg">
+    <title id="archTitle">Transom architecture and integrations</title>
+    <desc id="archDesc">Tenants, owners, tradies and agency staff reach Transom through public web pages, the staff dashboard, Telnyx calls and texts, and Azure Communication Services email. The Next.js apps proxy API calls to the Express API, which contains signature-checked webhooks and services for receptionist, maintenance, enquiries, appointments, inbox, lifecycle, reports and watchdog. Every outbound message goes through MessagingGateway. State lives in memory and a Postgres JSONB snapshot. Outside services are read-only MRI Palace via HTTPS GET, optional Azure AI model and Speech, calendars, web push and Tapi. Transom never writes to Palace; work orders are returned as copy-paste checklists.</desc>
+    <defs>
+     <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b8cff"/></marker>
+     <marker id="arrowGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#059669"/></marker>
+     <marker id="arrowMuted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8591b8"/></marker>
+     <style>
+      .col-title{font:800 12px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;fill:#4a5578}
+      .box{fill:#fff;stroke:#cbd5ef;stroke-width:1.5}
+      .box-soft{fill:#f7f9ff;stroke:#cbd5ef;stroke-width:1.5}
+      .box-dark{fill:#111b45;stroke:#5b8cff;stroke-width:1.5}
+      .box-green{fill:#ecfdf5;stroke:#34d399;stroke-width:1.7}
+      .box-accent{fill:#fff4f1;stroke:#ff8c7b;stroke-width:1.5}
+      .t{font:700 13px system-ui,sans-serif;fill:#0d1533}
+      .ts{font:400 11px system-ui,sans-serif;fill:#4a5578}
+      .td{font:800 13px system-ui,sans-serif;fill:#fff}
+      .tds{font:400 11px system-ui,sans-serif;fill:#b4bddc}
+      .chip{fill:#1a2760;stroke:rgba(255,255,255,.22);stroke-width:1}
+      .chip-t{font:600 10.5px system-ui,sans-serif;fill:#e8ecfa}
+      .lbl{font:600 10.5px system-ui,sans-serif;fill:#4a5578}
+      .lbl-green{font:700 10.5px system-ui,sans-serif;fill:#047857}
+      .line{stroke:#5b8cff;stroke-width:2;fill:none;marker-end:url(#arrow)}
+      .line-both{stroke:#5b8cff;stroke-width:2;fill:none;marker-start:url(#arrow);marker-end:url(#arrow)}
+      .line-green{stroke:#059669;stroke-width:2.2;fill:none;marker-end:url(#arrowGreen)}
+      .line-muted{stroke:#8591b8;stroke-width:1.8;fill:none;marker-end:url(#arrowMuted)}
+     </style>
+    </defs>
+
+    <!-- column titles -->
+    <text x="20" y="31" class="col-title">People</text>
+    <text x="195" y="31" class="col-title">Channels &amp; front doors</text>
+    <text x="480" y="31" class="col-title">Transom API · Express</text>
+    <text x="900" y="31" class="col-title">Outside systems</text>
+
+    <!-- people -->
+    <rect x="20" y="112" width="145" height="124" rx="14" class="box"/>
+    <text x="34" y="138" class="t">Tenants · owners</text>
+    <text x="34" y="156" class="t">· tradies</text>
+    <text x="34" y="178" class="ts">Phone, SMS, email</text>
+    <text x="34" y="194" class="ts">QR report page</text>
+    <text x="34" y="210" class="ts">Public web forms</text>
+
+    <rect x="20" y="389" width="145" height="100" rx="14" class="box"/>
+    <text x="34" y="415" class="t">Agency staff</text>
+    <text x="34" y="436" class="ts">Dashboard tabs</text>
+    <text x="34" y="452" class="ts">Phone PWA</text>
+    <text x="34" y="468" class="ts">Role-based sign-in</text>
+
+    <!-- channels/front doors -->
+    <rect x="195" y="86" width="185" height="92" rx="14" class="box-soft"/>
+    <text x="209" y="111" class="t">Public pages · Next.js</text>
+    <text x="209" y="131" class="ts">/report/:propertyCode</text>
+    <text x="209" y="147" class="ts">/book · /enquire · /privacy</text>
+    <text x="209" y="163" class="ts">tenant fault + public forms</text>
+
+    <rect x="195" y="385" width="185" height="92" rx="14" class="box-soft"/>
+    <text x="209" y="410" class="t">Staff dashboard · Next.js</text>
+    <text x="209" y="430" class="ts">Inbox · Maintenance · Calls</text>
+    <text x="209" y="446" class="ts">Managements · Reports</text>
+    <text x="209" y="462" class="ts">proxies /api to Express</text>
+
+    <rect x="195" y="213" width="185" height="78" rx="14" class="box"/>
+    <text x="209" y="238" class="t">Telnyx</text>
+    <text x="209" y="257" class="ts">Voice + SMS</text>
+    <text x="209" y="273" class="ts">Ed25519-signed webhooks</text>
+
+    <rect x="195" y="318" width="185" height="78" rx="14" class="box"/>
+    <text x="209" y="343" class="t">Azure Communication</text>
+    <text x="209" y="361" class="ts">Inbound + outbound email</text>
+    <text x="209" y="377" class="ts">HMAC / Basic inbound doors</text>
+
+    <!-- people arrows -->
+    <path d="M165 150 C176 150 184 138 195 132" class="line"/>
+    <path d="M165 180 C178 190 185 238 195 250" class="line"/>
+    <path d="M165 202 C178 212 185 340 195 352" class="line"/>
+    <path d="M165 440 L195 431" class="line"/>
+
+    <!-- API container -->
+    <rect x="480" y="65" width="330" height="700" rx="20" fill="#f8faff" stroke="#b8c5eb" stroke-width="1.8"/>
+    <text x="502" y="97" class="t" style="font-size:15px">Transom API — Express</text>
+    <text x="502" y="114" class="ts">routes → services → adapters</text>
+
+    <rect x="500" y="132" width="290" height="58" rx="12" class="box"/>
+    <text x="514" y="154" class="t" style="font-size:12px">Signature gate + guards</text>
+    <text x="514" y="172" class="ts">rate limits · idempotency · role auth</text>
+
+    <!-- services dark panel -->
+    <rect x="500" y="206" width="290" height="228" rx="14" class="box-dark"/>
+    <text x="514" y="230" class="td">Services</text>
+    <rect x="514" y="244" width="124" height="42" rx="9" class="chip"/><text x="526" y="270" class="chip-t">Receptionist</text>
+    <rect x="650" y="244" width="126" height="42" rx="9" class="chip"/><text x="662" y="270" class="chip-t">Maintenance</text>
+    <rect x="514" y="297" width="124" height="42" rx="9" class="chip"/><text x="526" y="323" class="chip-t">Enquiries</text>
+    <rect x="650" y="297" width="126" height="42" rx="9" class="chip"/><text x="662" y="323" class="chip-t">Appointments</text>
+    <rect x="514" y="350" width="124" height="30" rx="9" class="chip"/><text x="526" y="370" class="chip-t">Inbox</text>
+    <rect x="650" y="350" width="126" height="30" rx="9" class="chip"/><text x="662" y="370" class="chip-t">Lifecycle</text>
+    <rect x="514" y="389" width="124" height="30" rx="9" class="chip"/><text x="526" y="409" class="chip-t">Reports</text>
+    <rect x="650" y="389" width="126" height="30" rx="9" class="chip"/><text x="662" y="409" class="chip-t">Watchdog</text>
+
+    <rect x="500" y="451" width="290" height="76" rx="12" class="box-accent"/>
+    <text x="514" y="473" class="t" style="font-size:12px">MessagingGateway</text>
+    <text x="514" y="491" class="ts">single outbound path: pause, opt-out footer,</text>
+    <text x="514" y="507" class="ts">demo labels, failed-send honesty, retries</text>
+
+    <rect x="500" y="546" width="290" height="92" rx="12" class="box"/>
+    <text x="514" y="568" class="t" style="font-size:12px">State</text>
+    <text x="514" y="586" class="ts">in-memory store + Postgres JSONB snapshots</text>
+    <text x="514" y="602" class="ts">auto-save · write-through for urgent records</text>
+    <text x="514" y="622" class="ts">sessions, inbox, orders, settings, sync metadata</text>
+
+    <rect x="500" y="657" width="290" height="84" rx="12" class="box"/>
+    <text x="514" y="679" class="t" style="font-size:12px">No-writeback boundary</text>
+    <text x="514" y="697" class="ts">Palace outcomes become structured</text>
+    <text x="514" y="713" class="ts">checklists for staff to key in by hand.</text>
+    <text x="514" y="731" class="ts" style="font-weight:700;fill:#047857">Palace write count: 0</text>
+
+    <!-- API to channels -->
+    <path d="M480 142 L380 132" class="line-both"/>
+    <text x="397" y="124" class="lbl">/api proxy</text>
+    <path d="M480 430 L380 430" class="line-both"/>
+    <text x="391" y="422" class="lbl">/api proxy</text>
+    <path d="M480 248 L380 248" class="line-both"/>
+    <text x="392" y="239" class="lbl">webhook ↔ outbound</text>
+    <path d="M480 347 L380 357" class="line-both"/>
+    <text x="392" y="337" class="lbl">webhook ↔ outbound</text>
+
+    <!-- API to outside systems -->
+    <path d="M810 142 L900 142" class="line-green"/>
+    <text x="819" y="134" class="lbl-green">GET only</text>
+    <text x="819" y="158" class="lbl-green">no writes</text>
+
+    <path d="M810 252 L900 252" class="line"/>
+    <text x="824" y="244" class="lbl">classify</text>
+    <text x="824" y="266" class="lbl">rules fallback</text>
+
+    <path d="M810 367 L900 367" class="line"/>
+    <text x="828" y="359" class="lbl">OAuth</text>
+    <text x="828" y="381" class="lbl">sync</text>
+
+    <path d="M810 475 L900 475" class="line-muted"/>
+    <text x="827" y="467" class="lbl">notify</text>
+
+    <path d="M810 574 L900 574" class="line-muted"/>
+    <text x="827" y="566" class="lbl">optional</text>
+
+    <!-- outside systems boxes -->
+    <rect x="900" y="90" width="200" height="108" rx="14" class="box-green"/>
+    <text x="914" y="116" class="t">MRI Palace</text>
+    <text x="914" y="135" class="ts">REST API · HTTP Basic</text>
+    <text x="914" y="151" class="ts">GET /v2/Properties</text>
+    <text x="914" y="167" class="ts">GET /v2/Tenancies</text>
+    <text x="914" y="183" class="ts">GET /v2/Suppliers · Owners</text>
+
+    <rect x="900" y="218" width="200" height="70" rx="14" class="box"/>
+    <text x="914" y="244" class="t">Azure AI model + Speech</text>
+    <text x="914" y="263" class="ts">optional · en-NZ voice, JSON</text>
+    <text x="914" y="278" class="ts">classification, transcription</text>
+
+    <rect x="900" y="333" width="200" height="70" rx="14" class="box"/>
+    <text x="914" y="359" class="t">Calendars</text>
+    <text x="914" y="378" class="ts">Google / Microsoft OAuth</text>
+    <text x="914" y="393" class="ts">appraisal slots + sync</text>
+
+    <rect x="900" y="441" width="200" height="68" rx="14" class="box"/>
+    <text x="914" y="467" class="t">Web Push</text>
+    <text x="914" y="486" class="ts">VAPID · quiet hours</text>
+    <text x="914" y="499" class="ts">staff phone alerts</text>
+
+    <rect x="900" y="540" width="200" height="68" rx="14" class="box"/>
+    <text x="914" y="566" class="t">Tapi</text>
+    <text x="914" y="585" class="ts">optional maintenance routing</text>
+    <text x="914" y="598" class="ts">webhook / concierge email</text>
+
+    <!-- external services note -->
+    <text x="20" y="790" class="ts" style="font-size:11.5px">Every provider is behind an adapter with a fake for demo mode and tests. Demo mode leaves the machine; live mode names missing configuration instead of pretending a send worked.</text>
+    <text x="20" y="809" class="lbl-green" style="font-size:11.5px">Green path: Palace is read-only. Transom only GETs from it; staff perform any Palace write manually from a Transom checklist.</text>
+    <!-- decorative route from Palace to API boundary -->
+    <text x="900" y="214" class="lbl-green" style="font-size:10px">read-only contract · no POST/PUT/PATCH/DELETE</text>
+   </svg>
+  </div>
+
+  <div class="diagram-notes rv">
+   <div class="dnote"><h3>Front doors</h3><p>Public Next.js pages and the staff dashboard share the API shape. The browser calls <code>/api/*</code> on the same origin and Next proxies it to Express.</p></div>
+   <div class="dnote"><h3>Signed inbound</h3><p>Telnyx webhooks are Ed25519-signed; email inbound supports HMAC signatures, shared token, or Postmark Basic auth. Live mode refuses unset webhooks rather than accepting unsigned traffic.</p></div>
+   <div class="dnote"><h3>One outbound path</h3><p>All SMS and email goes through <code>MessagingGateway</code>, which applies pause state, opt-out footers, demo labels, retries and explicit failed-send states.</p></div>
+   <div class="dnote"><h3>Provider adapters</h3><p>Palace, telephony, email, calendars, push, speech and the model each have an adapter with demo/test fakes. The model degrades to fixed rules on failure instead of going silent.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="palace">
+ <div class="wrap">
+  <div class="head rv">
+   <p class="eyebrow">MRI Palace integration</p>
+   <h2>Palace stays the record system.</h2>
+   <p>Transom sits beside MRI Palace and never writes to it. Read-only data flows one way into Transom's own copy; anything that should become a Palace record comes back out as a checklist for a person to key in.</p>
+  </div>
+
+  <div class="palace-grid">
+   <div class="rv">
+    <div class="flow-cards">
+     <div class="pcard"><div><h3>Read from Palace</h3><p>The Palace client uses HTTPS GET with HTTP Basic auth against the Palace REST API. It exposes read methods only — there is no write method to call.</p></div></div>
+     <div class="pcard"><div><h3>Sync into Transom's own store</h3><p>A 15-minute timer, a boot run and the “Sync from Palace now” action refresh Transom's local copy. This is a snapshot for lookups, matching and reminders, not a second source of truth.</p></div></div>
+     <div class="pcard"><div><h3>Use the copy</h3><p>Caller recognition, tenant/property lookup, supplier dispatch and rent-review reminders read from Transom's synchronized contacts and properties. The agency continues working in Palace as normal.</p></div></div>
+     <div class="pcard"><div><h3>Hand work back as text</h3><p>A ticket or won management produces a copy-paste Palace work-order or setup checklist. A staff member keys it into Palace; Transom records that the hand-off happened and never makes an API write.</p></div></div>
+    </div>
+
+    <div class="facts">
+     <div class="fact"><h4>Base URL</h4><p><code>https://api.getpalace.com/Service.svc/RestService</code> (configurable by operator; never request-supplied).</p></div>
+     <div class="fact"><h4>Auth</h4><p>HTTP Basic auth built on the server from <code>PALACE_API_USERNAME</code> and <code>PALACE_API_PASSWORD</code>.</p></div>
+     <div class="fact"><h4>Cadence</h4><p>Every 15 minutes, once at boot, and on demand via <code>POST /api/palace/sync</code>.</p></div>
+     <div class="fact"><h4>Demo fallback</h4><p>With demo mode on or credentials missing, the adapter serves a built-in sample dataset and marks <code>source: "demo"</code>.</p></div>
+    </div>
+   </div>
+
+   <div class="diagram-readonly rv" aria-label="Palace read-only flow and adapter endpoints">
+    <h3>Read-only path</h3>
+    <p>What crosses the boundary in each direction:</p>
+    <div class="flow3">
+     <div class="f3box green"><h4>MRI Palace → Transom</h4><p><b>HTTPS GET only.</b> Property, tenancy, owner, supplier and rent-review reads. No POST, PUT, PATCH or DELETE exists in the Palace client.</p></div>
+     <div class="f3arrow">↓ copied into Transom's Postgres snapshot / memory store</div>
+     <div class="f3box"><h4>Inside Transom</h4><p>Contacts are normalised to NZ phone numbers for caller lookup. Tickets, reminders and reports read the local copy. Watchdog checks that syncs are fresh and alerts when they are not.</p></div>
+     <div class="f3arrow">↓ hand-off text prepared for staff</div>
+     <div class="f3box"><h4>Transom → staff → Palace</h4><p><b>Manual entry.</b> Copy-paste Palace work-order / setup checklist, with the reference, property, issue, supplier and dates. No hidden writeback.</p></div>
+    </div>
+
+    <table class="endpoint-table" aria-label="Palace read-only adapter endpoints">
+     <thead><tr><th>Adapter method</th><th>Palace GET path</th><th>Used for</th></tr></thead>
+     <tbody>
+      <tr><td>fetchProperties</td><td>/v2/Properties</td><td>Properties, owner links, PM names</td></tr>
+      <tr><td>fetchTenancies</td><td>/v2/Tenancies</td><td>Tenants, rent, review/renewal dates</td></tr>
+      <tr><td>fetchOwners</td><td>/v2/Owners</td><td>Owner contact details</td></tr>
+      <tr><td>fetchSuppliers</td><td>/v2/Suppliers</td><td>Tradie contact + trade records</td></tr>
+      <tr><td>fetchRentReviewHistory</td><td>/v2/RentReviews</td><td>Rent-review context + reminders</td></tr>
+     </tbody>
+    </table>
+    <p class="note" style="background:rgba(255,255,255,.07);border-color:#34d399;color:#d7f8ec">In this build the scheduled sync worker refreshes Properties and Tenancies; supplier sync from a live Palace account and improved tradie matching are listed under the current limits below.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="limits" class="dark">
+ <div class="wrap">
+  <div class="head rv">
+   <p class="eyebrow">Guardrails &amp; current limits</p>
+   <h2>What the demo proves — and what it doesn’t yet.</h2>
+   <p>The pilot is in preparation, not live customer service. These are the guardrails in the build and the boundaries of this recorded trace.</p>
+  </div>
+
+  <div class="grid3 rv">
+   <article class="gcard"><h3>Palace is read-only</h3><p>The Palace client only makes GET calls. Outcomes are hand-offs for staff, never background writes. A weekly Palace data check produces a read-only fix list.</p></article>
+   <article class="gcard"><h3>No quiet failures</h3><p>The watchdog runs checks every five minutes across texts, email, emergency alerts, inbound silence, webhooks, Palace sync, persistence, contact details and scheduled jobs.</p></article>
+   <article class="gcard"><h3>Honest demo/live states</h3><p>Demo mode never sends. In live mode, a missing provider becomes an explicit failed send with the missing setting named; unset webhooks refuse traffic; health reports degraded.</p></article>
+   <article class="gcard"><h3>Signed and guarded inputs</h3><p>Telnyx webhooks use Ed25519 signatures. Email inbound supports HMAC, shared token or Postmark Basic auth. Public writes are rate-limited; reports and dispatches use idempotency keys.</p></article>
+   <article class="gcard"><h3>Emergency path</h3><p>Emergency escalations are saved before any notification attempt and cannot be paused. Delivery receipts and an on-call “OK” reply are tracked; a failed or unconfirmed alert is surfaced plainly.</p></article>
+   <article class="gcard"><h3>Role-based access</h3><p>Principal, property manager and read-only roles are enforced on staff routes. Public pages expose only safe property fields, never owner details or applicant data.</p></article>
+  </div>
+
+  <div class="limits rv">
+   <div class="limit-box yes">
+    <h3>Proven in this trace</h3>
+    <ul>
+     <li><strong>End-to-end fault flow:</strong> tenant report → structured ticket → manual PM approval → dispatch record → Palace checklist.</li>
+     <li><strong>Caller recognition:</strong> a known sample tenant number is recognised and labelled a <code>tenant_fault</code> by the receptionist test console.</li>
+     <li><strong>Demo honesty:</strong> health reports demo mode and unset providers; test console action says nothing was saved; <code>emailed: false</code>.</li>
+     <li><strong>Idempotent API writes:</strong> report creation uses a client key and was recorded once (<code>idempotentReplay: false</code>).</li>
+    </ul>
+   </div>
+   <div class="limit-box no">
+    <h3>Not proven / not built yet</h3>
+    <ul>
+     <li><strong>No real messages or calls:</strong> this trace used sample data, memory storage and absent SMS/email/voice providers. A live Telnyx call, real voicemail, real email delivery and live Azure model/speech are still to be proven.</li>
+     <li><strong>Palace is sample data here:</strong> no live Palace credentials were used. The sync worker currently refreshes Properties and Tenancies; live supplier sync is still to be wired.</li>
+     <li><strong>Tradie side is incomplete:</strong> there is no public tradie application page, no editable tradie directory in the app, and no availability/service-area profile yet.</li>
+     <li><strong>Matching is rule-based today:</strong> routine faults are manually assigned by a property manager from the supplier list. Emergency auto-assignment matches trade words in a supplier’s <em>name</em> against category/description and falls back to the first supplier — it does not yet use real trade, location or after-hours availability.</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <span>Transom · A work in progress by Marcus Ball</span>
+  <span class="flinks"><a href="index.html">Transom</a><a href="demo-trace.json" download>Trace JSON</a><a href="https://marcusball.nz">marcusball.nz</a></span>
+ </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.body; root.classList.remove('nojs');
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var rv=[].slice.call(document.querySelectorAll('.rv'));
+  if(reduce||!('IntersectionObserver' in window)){rv.forEach(function(e){e.classList.add('in')});}
+  else{
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08});
+    rv.forEach(function(e){io.observe(e)});
+  }
+  var copy=document.getElementById('copyChecklist');
+  if(copy){
+    copy.addEventListener('click',function(){
+      var text=document.getElementById('checklist').textContent;
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){copy.textContent='Copied';setTimeout(function(){copy.textContent='Copy'},1600)}).catch(function(){copy.textContent='Select and copy';});
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
