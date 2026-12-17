@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transom — AI phone, text and email assistant for NZ property management</title>
+<meta name="description" content="Transom answers calls, texts and emails for New Zealand residential property management agencies. It sits beside your property management system, read-only, and watches itself so nothing fails quietly. Pilot in preparation.">
+<meta name="theme-color" content="#0a1230">
+<style>
+:root{
+  --navy:#0a1230; --navy-2:#111b45; --navy-3:#1a2760;
+  --ink:#0d1533; --muted:#4a5578; --on-dark:#e8ecfa; --on-dark-muted:#b4bddc;
+  --accent:#ff6b57; --accent-d:#c8321f; --blue:#5b8cff; --green:#34d399;
+  --bg:#f5f7fc; --card:#fff; --line:#dfe4f2;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.6;font-size:1.0625rem;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:#000;padding:8px 14px;border-radius:8px;z-index:100}
+.skip:focus{left:8px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(18px,4vw,36px)}
+h1,h2,h3{line-height:1.08;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(2.5rem,7vw,4.9rem);font-weight:800}
+h2{font-size:clamp(2rem,4.6vw,3.2rem);font-weight:800}
+h3{font-size:1.2rem;font-weight:700;letter-spacing:-.01em}
+.eyebrow{font-family:var(--mono);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-d);font-weight:700;margin:0 0 14px}
+.dark .eyebrow{color:#ff9a8b}
+.grad{background:linear-gradient(100deg,#ff6b57,#ffb199 55%,#9db8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:50;background:rgba(10,18,48,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:12px}
+.brand{font-weight:800;font-size:1.15rem;color:#fff;text-decoration:none;letter-spacing:-.02em;display:flex;align-items:center;gap:9px}
+.brand i{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--blue));display:inline-block;position:relative}
+.brand i::after{content:"";position:absolute;left:3px;right:3px;top:9px;height:2px;background:var(--navy)}
+nav.top ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+nav.top ul a{color:var(--on-dark-muted);text-decoration:none;font-size:.92rem;padding:8px 12px;border-radius:99px}
+nav.top ul a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.pill{background:rgba(255,107,87,.14);color:#ffb3a7;border:1px solid rgba(255,107,87,.4);padding:5px 12px;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
+@media(max-width:760px){nav.top ul{display:none}}
+
+/* hero */
+.dark{background:var(--navy);color:var(--on-dark)}
+.hero{position:relative;overflow:hidden;padding:clamp(48px,8vw,96px) 0 clamp(56px,8vw,100px);background:
+ radial-gradient(900px 500px at 85% -10%,rgba(91,140,255,.35),transparent 60%),
+ radial-gradient(700px 500px at 0% 100%,rgba(255,107,87,.22),transparent 60%),var(--navy)}
+.hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,64px);align-items:center}
+@media(max-width:900px){.hero .grid{grid-template-columns:1fr}}
+.lede{font-size:clamp(1.1rem,2vw,1.3rem);color:var(--on-dark-muted);max-width:34em;margin:22px 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-block;padding:14px 24px;border-radius:99px;font-weight:700;text-decoration:none;font-size:1rem;transition:transform .2s,box-shadow .2s}
+.btn.primary{background:var(--accent);color:#1a0703}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(255,107,87,.4)}
+.btn.ghost{border:1.5px solid rgba(255,255,255,.35);color:#fff}
+.btn.ghost:hover{background:rgba(255,255,255,.1)}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+.modes span{font-family:var(--mono);font-size:.78rem;padding:5px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.22);color:var(--on-dark-muted)}
+
+/* phone */
+.phone{background:linear-gradient(180deg,#16215a,#0d1640);border:1px solid rgba(255,255,255,.14);border-radius:34px;padding:16px;box-shadow:0 40px 80px -20px rgba(0,0,0,.6),0 0 0 8px rgba(255,255,255,.03);max-width:440px;margin:0 auto;width:100%}
+.phone-head{display:flex;justify-content:space-between;align-items:center;padding:6px 8px 14px;font-size:.8rem;color:var(--on-dark-muted);font-family:var(--mono)}
+.live{display:flex;align-items:center;gap:7px}
+.chat{height:440px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:9px;padding:4px 2px}
+@media(max-width:420px){.chat{height:420px}}
+.msg{max-width:88%;padding:10px 14px;border-radius:18px;font-size:.92rem;line-height:1.45;animation:pop .45s cubic-bezier(.2,.9,.3,1.2) both}
+.msg small{display:block;font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin-bottom:3px}
+.msg.them{align-self:flex-start;background:#26336f;color:#fff;border-bottom-left-radius:5px}
+.msg.bot{align-self:flex-end;background:var(--blue);color:#05102e;border-bottom-right-radius:5px}
+.msg.bot small{opacity:.85}
+.msg.sys{align-self:center;max-width:100%;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.45);color:#b8f5dc;font-family:var(--mono);font-size:.78rem;border-radius:12px;padding:8px 12px}
+.msg.call{border-left:3px solid var(--accent)}
+.typing{align-self:flex-end;display:flex;gap:4px;padding:12px 14px;background:rgba(91,140,255,.35);border-radius:18px}
+.typing b{width:7px;height:7px;border-radius:50%;background:#fff;animation:bounce 1s infinite}
+.typing b:nth-child(2){animation-delay:.15s}.typing b:nth-child(3){animation-delay:.3s}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:blink 1.8s infinite;flex:none}
+.dot.d2{animation-delay:.4s}.dot.d3{animation-delay:.9s}.dot.d4{animation-delay:1.3s}
+@keyframes blink{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6);opacity:1}50%{opacity:.45}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0);opacity:1}}
+.replay{margin:12px auto 0;display:block;background:none;border:0;color:var(--on-dark-muted);font:inherit;font-size:.82rem;text-decoration:underline;cursor:pointer;padding:6px}
+.replay:hover{color:#fff}
+
+/* sections */
+section{padding:clamp(60px,9vw,112px) 0}
+.head{max-width:44rem;margin-bottom:clamp(32px,5vw,56px)}
+.head p{color:var(--muted);font-size:1.15rem;margin:16px 0 0}
+.dark .head p{color:var(--on-dark-muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px;transition:transform .25s,box-shadow .25s,border-color .25s;position:relative;overflow:hidden}
+.card:hover{transform:translateY(-5px);box-shadow:0 22px 44px -18px rgba(17,27,69,.28);border-color:#b9c5ee}
+.card .ic{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--navy-3),var(--navy));color:#fff;display:grid;place-items:center;margin-bottom:18px}
+.card:nth-child(3n+2) .ic{background:linear-gradient(135deg,#ff6b57,#c8321f)}
+.card:nth-child(3n) .ic{background:linear-gradient(135deg,#3b6cf0,#1c3aa8)}
+.card .ic svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card p{margin:10px 0 0;color:var(--muted);font-size:1rem}
+
+/* flow */
+.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;counter-reset:s}
+.flow li{position:relative;padding:0 10px;text-align:center}
+.flow .node{width:76px;height:76px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;background:var(--navy-2);border:2px solid var(--blue);color:#fff;font-weight:800;font-size:1.3rem;position:relative;z-index:1;transition:.4s}
+.flow li:nth-child(even) .node{border-color:var(--accent)}
+.flow li::after{content:"";position:absolute;top:37px;left:calc(50% + 40px);right:calc(-50% + 40px);height:2px;background:repeating-linear-gradient(90deg,var(--blue) 0 8px,transparent 8px 16px);background-size:16px 2px;animation:march 1s linear infinite}
+.flow li:last-child::after{display:none}
+@keyframes march{to{background-position:16px 0}}
+.flow h3{color:#fff;font-size:1.05rem}
+.flow p{color:var(--on-dark-muted);font-size:.92rem;margin:6px 0 0}
+@media(max-width:820px){
+ .flow{grid-template-columns:1fr;gap:26px}
+ .flow li{display:grid;grid-template-columns:76px 1fr;gap:16px;text-align:left;align-items:center;padding:0}
+ .flow .node{margin:0}
+ .flow li::after{top:76px;left:37px;right:auto;width:2px;height:calc(100% - 50px + 0px);background:repeating-linear-gradient(180deg,var(--blue) 0 8px,transparent 8px 16px);animation:none}
+}
+
+/* fault flow + watchdog */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.steps{list-style:none;margin:0;padding:0;counter-reset:f}
+.steps li{counter-increment:f;display:grid;grid-template-columns:44px 1fr;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border:0}
+.steps li::before{content:counter(f);width:44px;height:44px;border-radius:14px;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800}
+.steps li:nth-child(even)::before{background:var(--accent-d)}
+.steps b{display:block;font-size:1.08rem}
+.steps span{color:var(--muted)}
+.panel{background:var(--navy);color:var(--on-dark);border-radius:var(--r);padding:24px;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 60px -25px rgba(10,18,48,.6);font-family:var(--mono);font-size:.86rem}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:var(--on-dark-muted);gap:10px;flex-wrap:wrap}
+.panel .ph strong{color:#fff;font-size:.95rem}
+.row{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:8px}
+.row span.s{margin-left:auto;color:#8ff0c5;font-size:.76rem;text-align:right}
+.panel .note{margin:14px 0 0;color:var(--on-dark-muted);font-size:.76rem;font-family:var(--font)}
+
+/* trust */
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:8px}
+.trust div{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:var(--r);padding:24px}
+.trust p{margin:8px 0 0;color:var(--on-dark-muted);font-size:.98rem}
+.sys{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,28px);flex-wrap:wrap;margin:0 0 40px}
+.box{padding:16px 22px;border-radius:16px;border:1.5px solid var(--blue);background:rgba(91,140,255,.1);font-weight:700;text-align:center}
+.box small{display:block;font-weight:400;color:var(--on-dark-muted);font-size:.8rem}
+.box.t{border-color:var(--accent);background:rgba(255,107,87,.1)}
+.arrow{font-family:var(--mono);color:var(--on-dark-muted);font-size:.8rem;text-align:center}
+
+.pilot{background:linear-gradient(120deg,var(--navy-3),var(--navy));border-radius:30px;padding:clamp(28px,5vw,56px);color:var(--on-dark);position:relative;overflow:hidden}
+.pilot::after{content:"";position:absolute;right:-80px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,87,.4),transparent 70%)}
+.pilot p{max-width:40rem;color:var(--on-dark-muted);font-size:1.12rem;position:relative;z-index:1}
+.pilot h2,.pilot .eyebrow{position:relative;z-index:1}
+
+footer{background:var(--navy);color:var(--on-dark-muted);padding:40px 0;font-size:.95rem}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{color:#fff;text-underline-offset:3px}
+
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+.nojs .rv{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .rv{opacity:1;transform:none}
+ .chat{height:auto;overflow:visible}
+ .replay{display:none}
+}
+</style>
+</head>
+<body class="nojs">
+<a class="skip" href="#main">Skip to content</a>
+
+<nav class="top" aria-label="Primary">
+ <div class="wrap">
+  <a class="brand" href="#top"><i aria-hidden="true"></i>Transom</a>
+  <ul>
+   <li><a href="#what">What it does</a></li>
+   <li><a href="#flow">Journey</a></li>
+   <li><a href="#fault">Fault reports</a></li>
+   <li><a href="#trust">Trust</a></li>
+   <li><a href="#pilot">Pilot</a></li>
+  </ul>
+  <span class="pill">Pilot in preparation</span>
+ </div>
+</nav>
+
+<header class="hero dark" id="top">
+ <div class="wrap grid">
+  <div>
+   <p class="eyebrow">For NZ residential property management</p>
+   <h1>Every call, text and email <span class="grad">answered.</span> Nothing lost.</h1>
+   <p class="lede">Transom is an AI assistant that picks up the phone, replies to texts and emails, and moves work along, so your property managers stay on the work that needs a person.</p>
+   <div class="cta">
+    <a class="btn primary" href="#fault">See a fault report flow</a>
+    <a class="btn ghost" href="#pilot">Pilot status</a>
+   </div>
+   <div class="modes" aria-label="Operating modes"><span>demo</span><span>trial</span><span>live</span><span>role-based sign-in</span></div>
+  </div>
+
+  <div>
+   <div class="phone" role="region" aria-label="Animated example: a tenant reports a leaking tap at night and Transom handles it">
+    <div class="phone-head"><span class="live"><span class="dot" aria-hidden="true"></span> Transom · after hours</span><span>10:47 pm</span></div>
+    <div class="chat" id="chat" aria-live="off"></div>
+   </div>
+   <button class="replay" id="replay" type="button">Replay conversation</button>
+   <noscript><p style="color:#b4bddc;font-size:.9rem">Example: a tenant phones at night about a leaking tap; Transom triages it, logs the fault, notifies the property manager and offers a tradie window.</p></noscript>
+  </div>
+ </div>
+</header>
+
+<main id="main">
+
+<section id="what">
+ <div class="wrap">
+  <div class="head rv">
+   <p class="eyebrow">What it does</p>
+   <h2>Six jobs your front desk shouldn’t have to babysit.</h2>
+   <p>One assistant across phone, SMS and email, working from your agency’s own process.</p>
+  </div>
+  <div class="cards">
+   <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></div><h3>Answers calls, texts and emails</h3><p>Picks up straight away, day or night, and keeps the thread together across channels.</p></article>
+   <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></div><h3>Follows up owner enquiries</h3><p>Responds to prospective owners promptly and keeps them warm until a manager steps in.</p></article>
+   <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></div><h3>Helps tenants report faults</h3><p>Asks the right questions, spots urgency, and can start from a QR code at the property.</p></article>
+   <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><h3>Books appraisals</h3><p>Finds a time that suits the owner and the team, then confirms it by text or email.</p></article>
+   <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M12 6l6 6-6 6"/><circle cx="4" cy="12" r="1"/></svg></div><h3>Chases new managements</h3><p>Nudges the paperwork and the people involved, from signed appointment through to tenancy start.</p></article>
+   <article class="card rv"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Watches itself</h3><p>A watchdog checks that calls, messages and syncs are working, and raises its hand when they aren’t.</p></article>
+  </div>
+ </div>
+</section>
+
+<section id="flow" class="dark">
+ <div class="wrap">
+  <div class="head rv">
+   <p class="eyebrow">The journey</p>
+   <h2>From first enquiry to keys in hand.</h2>
+   <p>Transom keeps momentum at each stage, so new business doesn’t stall between handovers.</p>
+  </div>
+  <ol class="flow rv" aria-label="Five stages: enquiry, follow-up, appraisal, management, tenancy start">
+   <li><div class="node" aria-hidden="true">1</div><div><h3>Enquiry</h3><p>Owner calls, texts or emails.</p></div></li>
+   <li><div class="node" aria-hidden="true">2</div><div><h3>Follow-up</h3><p>Prompt, consistent replies.</p></div></li>
+   <li><div class="node" aria-hidden="true">3</div><div><h3>Appraisal</h3><p>Booked and confirmed.</p></div></li>
+   <li><div class="node" aria-hidden="true">4</div><div><h3>Management</h3><p>Onboarding chased through.</p></div></li>
+   <li><div class="node" aria-hidden="true">5</div><div><h3>Tenancy start</h3><p>Everything ready on day one.</p></div></li>
+  </ol>
+ </div>
+</section>
+
+<section id="fault">
+ <div class="wrap two">
+  <div>
+   <div class="head rv" style="margin-bottom:12px">
+    <p class="eyebrow">How a fault report flows</p>
+    <h2>A leaking tap at 10:47 pm, handled.</h2>
+    <p>The tenant gets a calm, useful answer. The property manager gets a clean job in the morning, or a heads-up straight away if it’s urgent.</p>
+   </div>
+   <ol class="steps rv">
+    <li><div><b>Tenant reaches out</b><span>By phone, text, email, or by scanning the QR code at the property.</span></div></li>
+    <li><div><b>Transom triages</b><span>Asks what’s happening, checks for water near electrics, and gives safe first steps such as isolating the supply.</span></div></li>
+    <li><div><b>Fault is logged</b><span>Details, photos and urgency are recorded in a structured request.</span></div></li>
+    <li><div><b>Manager is notified</b><span>The property manager is told, with the full summary, by the channel they prefer.</span></div></li>
+    <li><div><b>Tradie window offered</b><span>The tenant is offered a time window and gets a confirmation.</span></div></li>
+   </ol>
+  </div>
+
+  <div class="panel rv" role="region" aria-label="Watchdog status panel, illustrative">
+   <div class="ph"><strong>Watchdog</strong><span class="live"><span class="dot" aria-hidden="true"></span>all checks passing</span></div>
+   <div class="row"><span class="dot" aria-hidden="true"></span>Inbound calls<span class="s">listening</span></div>
+   <div class="row"><span class="dot d2" aria-hidden="true"></span>SMS gateway<span class="s">delivering</span></div>
+   <div class="row"><span class="dot d3" aria-hidden="true"></span>Email inbox<span class="s">monitored</span></div>
+   <div class="row"><span class="dot d4" aria-hidden="true"></span>Palace link (read-only)<span class="s">connected</span></div>
+   <div class="row"><span class="dot d2" aria-hidden="true"></span>Follow-up queue<span class="s">nothing stuck</span></div>
+   <p class="note">Illustrative panel. If a check fails, the right person is alerted instead of the problem sitting unnoticed.</p>
+  </div>
+ </div>
+</section>
+
+<section id="trust" class="dark">
+ <div class="wrap">
+  <div class="head rv">
+   <p class="eyebrow">Sits beside your system</p>
+   <h2>Your record system stays the record system.</h2>
+   <p>Transom doesn’t replace MRI Palace. It works next to it, with read-only access.</p>
+  </div>
+  <div class="sys rv" role="img" aria-label="Diagram: MRI Palace is the system of record. Transom reads from it, one way only, and talks to tenants and owners by phone, text and email.">
+   <div class="box">MRI Palace<small>system of record</small></div>
+   <div class="arrow">read-only →</div>
+   <div class="box t">Transom<small>assistant + watchdog</small></div>
+   <div class="arrow">↔ calls · texts · emails</div>
+   <div class="box">Tenants &amp; owners</div>
+  </div>
+  <div class="trust">
+   <div class="rv"><h3>Read-only by design</h3><p>Transom’s access to Palace is read-only. It can’t change your records.</p></div>
+   <div class="rv"><h3>Role-based sign-in</h3><p>Team members sign in with a role, so people see what suits their job.</p></div>
+   <div class="rv"><h3>Demo, trial, live</h3><p>Move through modes deliberately, trying things safely before anything goes live.</p></div>
+   <div class="rv"><h3>No quiet failures</h3><p>The watchdog exists so problems get noticed and surfaced.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="pilot">
+ <div class="wrap">
+  <div class="pilot rv">
+   <p class="eyebrow" style="color:#ff9a8b">Pilot status</p>
+   <h2>In pilot preparation.</h2>
+   <p>A pilot with one New Zealand agency is planned to start in January 2027. There’s no live demo or sign-up yet. Transom is a work in progress, and this page will change as it does.</p>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <span>Transom · A work in progress by Marcus Ball</span>
+  <a href="https://marcusball.nz">marcusball.nz</a>
+ </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.body; root.classList.remove('nojs');
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // scroll reveal
+  var rv=[].slice.call(document.querySelectorAll('.rv'));
+  if(reduce||!('IntersectionObserver' in window)){rv.forEach(function(e){e.classList.add('in')});}
+  else{
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+    rv.forEach(function(e){io.observe(e)});
+  }
+
+  // conversation
+  var script=[
+    {t:'call',w:'them',l:'Call · Tenant',x:'Hi, the kitchen tap is leaking and it won’t stop. It’s dripping onto the floor.'},
+    {t:'bot',l:'Transom',x:'Sorry to hear that. Is there water near any power points or appliances?'},
+    {t:'call',w:'them',l:'Call · Tenant',x:'No, just the cupboard under the sink.'},
+    {t:'bot',l:'Transom',x:'Thanks. Please turn the small valve under the sink clockwise to stop the flow. I’ll log this now.'},
+    {t:'sys',x:'✓ Triage: urgent, not an emergency · Fault logged · Property manager notified'},
+    {t:'sms',w:'bot',l:'SMS · Transom',x:'Fault logged. A plumber window is available tomorrow 8–10 am. Reply YES to confirm.'},
+    {t:'sms',w:'them',l:'SMS · Tenant',x:'YES, thanks'},
+    {t:'sys',x:'✓ Tradie window booked · Manager sees the full summary'}
+  ];
+  var chat=document.getElementById('chat'),timer,run=0;
+  function build(s){
+    var d=document.createElement('div');
+    if(s.t==='sys'){d.className='msg sys';d.textContent=s.x;return d}
+    d.className='msg '+(s.w==='bot'||s.t==='bot'?'bot':'them')+(s.t==='call'||s.t==='bot'?' call':'');
+    var sm=document.createElement('small');sm.textContent=s.l;d.appendChild(sm);
+    d.appendChild(document.createTextNode(s.x));return d;
+  }
+  function showAll(){chat.innerHTML='';script.forEach(function(s){chat.appendChild(build(s))})}
+  function play(){
+    var id=++run;clearTimeout(timer);chat.innerHTML='';var i=0;
+    (function next(){
+      if(id!==run)return;
+      if(i>=script.length){timer=setTimeout(play,5000);return}
+      var s=script[i++],typing=null;
+      function add(){
+        if(id!==run)return;
+        if(typing&&typing.parentNode)typing.parentNode.removeChild(typing);
+        chat.appendChild(build(s));
+        while(chat.scrollHeight>chat.clientHeight+2&&chat.children.length>1&&chat.firstChild!==chat.lastChild){chat.removeChild(chat.firstChild)}
+        timer=setTimeout(next,s.t==='sys'?1500:1900);
+      }
+      if(s.w==='bot'||s.t==='bot'){
+        typing=document.createElement('div');typing.className='typing';typing.setAttribute('aria-hidden','true');typing.innerHTML='<b></b><b></b><b></b>';chat.appendChild(typing);
+        timer=setTimeout(add,900);
+      } else add();
+    })();
+  }
+  document.getElementById('replay').addEventListener('click',function(){if(!reduce)play()});
+  if(reduce){showAll()}else{
+    play();
+    document.addEventListener('visibilitychange',function(){if(document.hidden){clearTimeout(timer);run++}else play()});
+  }
+})();
+</script>
+</body>
+</html>

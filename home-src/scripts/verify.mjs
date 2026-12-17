@@ -1,0 +1,213 @@
+// Dev helper: drives the built page in headless Chromium and checks the interactions.
+// usage: node scripts/verify.mjs <outDir>
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || '/home/marcus/dev/voipai/node_modules/playwright');
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../sites/home');
+const out = process.argv[2] || '.';
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const file = path.join(rootDir, p);
+  if (!file.startsWith(rootDir) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' }); fs.createReadStream(file).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+const ok = (name, pass, extra = '') => { results.push([name, pass]); console.log(pass ? 'PASS' : 'FAIL', name, extra); };
+
+async function open(opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...opts });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+  page.on('console', (m) => { if (m.type() === 'error') console.log('[console.error]', m.text()); });
+  await page.addInitScript(() => {
+    window.__noNav = true;
+    // record (and stop) real link navigations; clicks the page itself suppresses never get here
+    document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a'); if (a) { window.__clicked = a.href; e.preventDefault(); } });
+  });
+  await page.goto(url);
+  await page.waitForFunction(() => window.__table && window.__table.balls.every((b) => b.landed && Math.hypot(b.vx, b.vy) < 1 && b.z === 0), null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  return { ctx, page };
+}
+const pos = (page, id) => page.evaluate((id) => { const b = window.__table.byId[id]; return { x: b.x, y: b.y, r: b.r, state: b.state }; }, id);
+
+// 0. everything is there
+for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844, hasTouch: true, isMobile: true }]) {
+  const { ctx, page } = await open(vp.hasTouch ? { viewport: { width: vp.width, height: vp.height }, hasTouch: true, isMobile: true } : { viewport: vp });
+  const info = await page.evaluate(() => {
+    const t = window.__table;
+    return {
+      n: t.balls.length,
+      inView: t.balls.filter((b) => b.x > b.r - 1 && b.y > b.r - 1 && b.x < innerWidth - b.r + 1 && b.y < innerHeight - b.r + 1 && b.vis.group.visible).length,
+      links: [...document.querySelectorAll('.proj')].map((li) => { const a = li.querySelector('a.tag'); return a && a.tagName === 'A' && a.getAttribute('href'); }),
+      howto: (() => { const h = document.getElementById('howto'); if (!h || h.hidden || getComputedStyle(h).display === 'none') return null; const r = h.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })(),
+      over: null,
+    };
+  });
+  ok(`${vp.width}: eight balls, all in view`, info.n === 8 && info.inView === 8, JSON.stringify([info.n, info.inView]));
+  ok(`${vp.width}: eight real links`, info.links.length === 8 && info.links.every((h) => /^https:\/\/\w+\.marcusball\.nz$/.test(h)), info.links.join(' '));
+  if (info.howto) {
+    const clear = await page.evaluate((r) => window.__table.balls.every((b) => !(b.x + b.r > r[0] && b.x - b.r < r[2] && b.y + b.r > r[1] && b.y - b.r < r[3])), info.howto);
+    ok(`${vp.width}: caption clear of resting balls`, clear);
+  }
+  await ctx.close();
+}
+// 1. click selects, opens the card, and does not move the ball; second click goes
+{
+  const { ctx, page } = await open();
+  const p = await pos(page, 'squiggle');
+  await page.mouse.move(p.x, p.y); await page.waitForTimeout(100);
+  await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up();
+  let maxMove = 0, maxZ = 0;
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(70);
+    const q = await page.evaluate(() => { const b = window.__table.byId.squiggle; return { x: b.x, y: b.y, z: b.z, lift: b.lift }; });
+    maxMove = Math.max(maxMove, Math.hypot(q.x - p.x, q.y - p.y)); maxZ = Math.max(maxZ, q.z, q.lift);
+  }
+  ok('click does not move or lift the ball', maxMove < 0.5 && maxZ < 0.5, `move=${maxMove.toFixed(2)} z=${maxZ.toFixed(2)}`);
+  ok('click opens card', await page.evaluate(() => document.querySelector('[data-id=squiggle]').classList.contains('is-open')));
+  ok('click does not navigate', await page.evaluate(() => !window.__went && !window.__clicked));
+  await page.screenshot({ path: path.join(out, 'v-open.png') });
+  // slow press (long click) still a click, still no movement
+  const d = await pos(page, 'dropagent');
+  await page.mouse.move(d.x, d.y); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.move(d.x + 2, d.y + 1); await page.mouse.up();
+  await page.waitForTimeout(400);
+  const d2 = await pos(page, 'dropagent');
+  ok('slow press does not move the ball', Math.hypot(d2.x - d.x, d2.y - d.y) < 0.5, `d=${Math.hypot(d2.x - d.x, d2.y - d.y).toFixed(2)} ${JSON.stringify(d)} ${JSON.stringify(d2)}`);
+  // card stays anchored when its ball is knocked away
+  const card0 = await page.evaluate(() => { const r = document.querySelector('[data-id=dropagent]').getBoundingClientRect(); return [r.left, r.top]; });
+  await page.evaluate(() => { const b = window.__table.byId.dropagent; b.vx = 500; b.vy = 300; window.__table.wake(); });
+  await page.waitForTimeout(1200);
+  const card1 = await page.evaluate(() => { const r = document.querySelector('[data-id=dropagent]').getBoundingClientRect(); return [r.left, r.top, document.querySelector('[data-id=dropagent]').classList.contains('is-open')]; });
+  ok('open card stays put when ball rolls off', card1[2] && Math.abs(card1[0] - card0[0]) < 1 && Math.abs(card1[1] - card0[1]) < 1);
+  // click elsewhere closes
+  await page.mouse.click(700, 150);
+  await page.waitForTimeout(300);
+  ok('click elsewhere closes card', await page.evaluate(() => !document.querySelector('.proj.is-open')));
+  const p2 = await pos(page, 'squiggle');
+  await page.mouse.move(p2.x, p2.y); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(300);
+  await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(200);
+  ok('second click on the ball goes', (await page.evaluate(() => window.__went)) === 'https://squiggle.marcusball.nz');
+  await ctx.close();
+}
+// 1b. hover: ball -> gap -> card -> Visit
+{
+  const { ctx, page } = await open();
+  for (const id of ['transom', 'mosaic', 'madefortheday']) {
+    await page.mouse.move(700, 150); await page.waitForTimeout(700);
+    const p = await pos(page, id);
+    await page.mouse.move(p.x, p.y, { steps: 6 });
+    await page.waitForFunction((id) => document.querySelector(`[data-id=${id}]`).classList.contains('is-open'), id, { timeout: 5000 }).catch(() => {});
+    const r = await page.evaluate((id) => { const g = document.querySelector(`[data-id=${id}] .tag__go`).getBoundingClientRect(); const c = document.querySelector(`[data-id=${id}]`).getBoundingClientRect(); return { gx: g.left + g.width / 2, gy: g.top + g.height / 2, top: c.top, bottom: c.bottom }; }, id);
+    // dawdle: leave the ball, sit in the gap, then carry on to the link
+    const gapY = r.top > p.y ? (p.y + p.r + r.top) / 2 : (p.y - p.r + r.bottom) / 2;
+    await page.mouse.move(p.x, gapY, { steps: 8 }); await page.waitForTimeout(330);
+    await page.mouse.move(r.gx, r.gy, { steps: 25 }); await page.waitForTimeout(900);
+    const still = await page.evaluate((id) => document.querySelector(`[data-id=${id}]`).classList.contains('is-open'), id);
+    ok(`hover ${id}: card survives the trip to Visit`, still);
+    if (id === 'transom') await page.screenshot({ path: path.join(out, 'v-hover.png') });
+    await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(150);
+    const went = await page.evaluate(() => { const c = window.__clicked; window.__clicked = null; return c; });
+    ok(`hover ${id}: Visit is clickable`, !!went && went.includes(id), String(went));
+  }
+  await page.keyboard.press('Escape');
+  await page.mouse.move(700, 150, { steps: 5 }); await page.waitForTimeout(600);
+  const p = await pos(page, 'synoget');
+  await page.mouse.move(p.x, p.y, { steps: 5 }); await page.waitForTimeout(500);
+  const wasOpen = await page.evaluate(() => document.querySelector('[data-id=synoget]').classList.contains('is-open'));
+  await page.mouse.move(700, 150, { steps: 5 }); await page.waitForTimeout(1300);
+  ok('hover card opens, then closes after leaving', wasOpen && await page.evaluate(() => !document.querySelector('.proj.is-open')));
+  await page.mouse.move(p.x, p.y, { steps: 5 }); await page.waitForTimeout(500);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  ok('Escape closes hover card', await page.evaluate(() => !document.querySelector('.proj.is-open')));
+  await ctx.close();
+}
+// 2. throw
+{
+  const { ctx, page } = await open();
+  const p = await pos(page, 'capybara');
+  await page.mouse.move(p.x, p.y); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) { await page.mouse.move(p.x - i * 30, p.y - i * 4); await page.waitForTimeout(16); }
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: path.join(out, 'v-throw.png') });
+  const q = await pos(page, 'capybara');
+  ok('throw moves the ball on', q.x < p.x - 180, `dx=${(q.x - p.x).toFixed(0)}`);
+  ok('throw does not navigate', await page.evaluate(() => !window.__went));
+  await page.waitForTimeout(3000);
+  const inside = await page.evaluate(() => window.__table.balls.filter((b) => window.__table.world.insidePoly(b.x, b.y)).length);
+  ok('no ball inside a letter', inside === 0);
+  await ctx.close();
+}
+// 3. sink in the full stop, cancel, then sink for real
+{
+  const { ctx, page } = await open();
+  const p = await pos(page, 'mosaic');
+  const h = await page.evaluate(() => window.__table.world.hole);
+  await page.mouse.move(p.x, p.y); await page.mouse.down();
+  for (let i = 1; i <= 20; i++) { await page.mouse.move(p.x + ((h.x - p.x) * i) / 20, p.y + ((h.y - p.y) * i) / 20); await page.waitForTimeout(30); }
+  await page.waitForFunction(() => { const t = window.__table, b = t.byId.mosaic, h = t.world.hole; return Math.hypot(b.x - h.x, b.y - h.y) < h.r * 0.5; }, null, { timeout: 20000 }).catch(() => {});
+  await page.mouse.up();
+  await page.waitForFunction(() => window.__table.world.sinking && window.__table.world.sinking.state === 'sunk', null, { timeout: 20000 }).catch(() => {});
+  ok('drop in hole shows toast', await page.evaluate(() => !document.getElementById('toast').hidden));
+  await page.screenshot({ path: path.join(out, 'v-sink.png') });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => { const b = window.__table.byId.mosaic; return b.state === 'free' && b.z === 0 && Math.hypot(b.vx, b.vy) < 1; }, null, { timeout: 20000 }).catch(() => {});
+  ok('escape cancels', await page.evaluate(() => document.getElementById('toast').hidden && !window.__went && window.__table.byId.mosaic.state === 'free'));
+  await page.screenshot({ path: path.join(out, 'v-cancel.png') });
+  // roll one in
+  await page.evaluate(() => { const t = window.__table, b = t.byId.capybara, h = t.world.hole; b.x = h.x + 150; b.y = h.y - 150; b.vx = -330; b.vy = 330; t.wake(); });
+  await page.waitForFunction(() => window.__went, null, { timeout: 30000 }).catch(() => {});
+  ok('rolled-in ball navigates', (await page.evaluate(() => window.__went)) === 'https://capybara.marcusball.nz', await page.evaluate(() => String(window.__went)));
+  await ctx.close();
+}
+// 4. keyboard
+{
+  const { ctx, page } = await open();
+  await page.keyboard.press('Tab');
+  const skip = await page.evaluate(() => document.activeElement.className);
+  await page.keyboard.press('Tab'); // LinkedIn
+  const hrefs = [];
+  for (let i = 0; i < 9; i++) { await page.keyboard.press('Tab'); hrefs.push(await page.evaluate(() => document.activeElement.getAttribute('href'))); }
+  ok('skip link first', skip === 'skip');
+  ok('tab reaches all eight + play link', hrefs.filter((h) => h && h.includes('marcusball.nz')).length === 9, hrefs.join(' '));
+  await page.focus('[data-id=capybara] .tag');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(out, 'v-focus.png') });
+  const before = await pos(page, 'capybara');
+  await page.keyboard.press('ArrowUp'); await page.waitForTimeout(600);
+  const after = await pos(page, 'capybara');
+  ok('arrow key shoves focused ball', after.y < before.y - 20, `${(after.y - before.y).toFixed(0)}`);
+  await ctx.close();
+}
+// 5. touch, 390x844
+{
+  const { ctx, page } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  for (const id of ['transom', 'capybara', 'madefortheday']) {
+    const p = await pos(page, id);
+    await page.touchscreen.tap(p.x, p.y);
+    await page.waitForTimeout(700);
+    const q = await pos(page, id);
+    ok(`touch ${id}: tap opens card, ball stays, no nav`, await page.evaluate((id) => document.querySelector(`[data-id=${id}]`).classList.contains('is-open') && !window.__went && !window.__clicked, id) && Math.hypot(q.x - p.x, q.y - p.y) < 0.5);
+    if (id === 'capybara') await page.screenshot({ path: path.join(out, 'v-touch.png') });
+    const r = await page.evaluate((id) => { const g = document.querySelector(`[data-id=${id}] .tag__desc`).getBoundingClientRect(); return { x: g.left + g.width / 2, y: g.top + g.height / 2, vis: g.top >= 0 && g.bottom <= innerHeight && g.left >= 0 && g.right <= innerWidth }; }, id);
+    ok(`touch ${id}: card fully on screen`, r.vis);
+    await page.touchscreen.tap(r.x, r.y);
+    await page.waitForTimeout(700);
+    const went = await page.evaluate(() => { const c = window.__clicked; window.__clicked = null; return c; });
+    ok(`touch ${id}: tapping the card follows the link`, !!went && went.includes(id), String(went));
+    await page.touchscreen.tap(380, 8); await page.waitForTimeout(400);
+  }
+  await ctx.close();
+}
+await browser.close(); server.close();
+const failed = results.filter((r) => !r[1]);
+console.log(failed.length ? `${failed.length} FAILED` : 'ALL PASS');

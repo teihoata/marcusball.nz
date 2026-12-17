@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Squiggle3D Toy Studio — turn a photo or doodle into a cute, 3D-printable toy. Free, private, runs on your own machine." />
+    <title>Squiggle3D Toy Studio — photo → cute 3D toy</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M8 44c10-26 18-26 24 0s14 18 24-6' fill='none' stroke='%23ff6b4a' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-Dy0oEgO1.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-kXqrs3Lf.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 46c9-28 17-28 23-2s13 22 17 2 10-14 12-8" fill="none" stroke="#ff6b4a" stroke-width="7" stroke-linecap="round"/></svg>
+        <div>
+          <h1>Squiggle<span>3D</span> <em>Toy Studio</em></h1>
+          <p class="tagline">Turn a photo or doodle into a cute, printable toy</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-pill" title="Your picture is processed on your own machine — nothing is sent to a cloud service">100% private · runs on your machine</span>
+        <button id="btn-header-sample" class="btn btn-ghost" type="button">✨ Surprise me</button>
+      </div>
+    </header>
+
+    <main class="studio">
+      <!-- ===================== LEFT: the 3-step wizard ===================== -->
+      <aside class="wizard">
+        <nav class="stepper" id="stepper" aria-label="Toy Studio steps">
+          <button class="stepper-btn active" data-step="1" type="button" aria-current="step">
+            <span class="step">1</span>
+            <span class="stepper-text"><strong>Drop a photo</strong><small>or doodle</small></span>
+          </button>
+          <button class="stepper-btn" data-step="2" type="button">
+            <span class="step">2</span>
+            <span class="stepper-text"><strong>Pick &amp; tweak</strong><small>your 2D toy</small></span>
+          </button>
+          <button class="stepper-btn" data-step="3" type="button">
+            <span class="step">3</span>
+            <span class="stepper-text"><strong>Studio</strong><small>spin, customize, download</small></span>
+          </button>
+        </nav>
+
+        <!-- ---------------- Step 1 ---------------- -->
+        <section class="card step-card active" data-step-card="1">
+          <button class="step-head" type="button" data-step-toggle="1">
+            <span class="step">1</span>
+            <span><strong>Drop a photo or doodle</strong><small>A kid's drawing, a family photo, a sticker, a logo…</small></span>
+            <span class="step-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="step-body">
+            <div class="tabs" role="tablist">
+              <button class="tab active" data-tab="upload" type="button" role="tab">Upload</button>
+              <button class="tab" data-tab="draw" type="button" role="tab">Draw</button>
+              <button class="tab" data-tab="samples" type="button" role="tab">Samples</button>
+            </div>
+
+            <div id="tab-upload" class="tabpane active">
+              <label id="dropzone" class="dropzone" for="file-input">
+                <span class="dz-icon" aria-hidden="true">
+                  <svg viewBox="0 0 64 64"><path d="M12 42c0-14 8-24 20-24s20 10 20 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M32 44V22m0 0-9 9m9-9 9 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 50h44" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+                </span>
+                <strong>Drop a picture here, paste it, or click to browse</strong>
+                <small>JPG · PNG · WebP · GIF · BMP — people, pets, doodles and logos all work</small>
+              </label>
+              <input id="file-input" type="file" accept="image/*" hidden />
+              <p id="source-name" class="source-name">Sample rocket loaded — upload your own to replace it.</p>
+              <p id="photo-note" class="photo-note" hidden></p>
+              <button id="toy-make-2d" class="btn btn-primary btn-block" type="button">Make my 2D toy →</button>
+              <p class="hint">Your picture stays on this machine. The toy pipeline runs on the local service, with the desktop GPU only when it's available.</p>
+            </div>
+
+            <div id="tab-draw" class="tabpane">
+              <div class="pad-wrap"><canvas id="pad" width="640" height="640"></canvas></div>
+              <div class="pad-tools">
+                <div class="swatches" id="ink-swatches"></div>
+                <label class="mini-label">Brush <input id="brush-size" type="range" min="2" max="36" value="12" /></label>
+                <button id="pad-eraser" class="btn btn-small" type="button" aria-pressed="false">Eraser</button>
+                <button id="pad-undo" class="btn btn-small" type="button">Undo</button>
+                <button id="pad-clear" class="btn btn-small" type="button">Clear</button>
+              </div>
+              <button id="pad-use" class="btn btn-primary btn-block" type="button">Use this doodle ↑</button>
+            </div>
+
+            <div id="tab-samples" class="tabpane">
+              <div id="sample-grid" class="sample-grid"></div>
+              <p class="hint">Start from a sample, then make it yours in the Draw tab.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------------- Step 2 ---------------- -->
+        <section class="card step-card" data-step-card="2">
+          <button class="step-head" type="button" data-step-toggle="2">
+            <span class="step">2</span>
+            <span><strong>Pick &amp; tweak your 2D toy</strong><small>Choose a look, then lift it to 3D</small></span>
+            <span class="step-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="step-body">
+            <div class="preset-row" id="preset-row" role="radiogroup" aria-label="Toy proportions">
+              <button class="preset-chip active" data-preset="vinyl_toy" type="button" role="radio" aria-checked="true">
+                <span class="preset-dot" aria-hidden="true">🧸</span><strong>Vinyl Toy</strong><small>chunky · default</small>
+              </button>
+              <button class="preset-chip" data-preset="toy_factory" type="button" role="radio" aria-checked="false">
+                <span class="preset-dot" aria-hidden="true">🏭</span><strong>Toy Factory</strong><small>slim &amp; tall</small>
+              </button>
+              <button class="preset-chip" data-preset="chibi" type="button" role="radio" aria-checked="false">
+                <span class="preset-dot" aria-hidden="true">🐣</span><strong>Chibi</strong><small>big head</small>
+              </button>
+            </div>
+
+            <div class="chips-line" id="filament-choice">
+              <span class="chips-label">Colours</span>
+              <button class="mini-chip active" data-filament="0" type="button" aria-pressed="true">Natural</button>
+              <button class="mini-chip" data-filament="1" type="button" aria-pressed="false">1</button>
+              <button class="mini-chip" data-filament="4" type="button" aria-pressed="false">4</button>
+              <button class="mini-chip" data-filament="8" type="button" aria-pressed="false">8</button>
+            </div>
+
+            <label class="switch-row">
+              <input id="toy-auto" type="checkbox" />
+              <span class="switch" aria-hidden="true"></span>
+              <span>Auto-pilot <small>run all three steps in one go</small></span>
+            </label>
+
+            <div id="toy-2d-cards" class="toy-2d-cards">
+              <p class="empty-note">Drop a picture in step 1 and your cute 2D toy appears here.</p>
+            </div>
+
+            <div class="cta-row">
+              <button id="toy-regenerate-2d" class="btn" type="button" title="Ask for a fresh 2D redraw with the current look">↻ Regenerate 2D</button>
+              <button id="toy-lift" class="btn btn-primary" type="button">Lift to 3D →</button>
+            </div>
+            <p id="toy-status" class="hint">Runs on the local service. A portrait takes a few minutes; a group photo longer.</p>
+            <div id="toy-progress" class="toy-progress"></div>
+          </div>
+        </section>
+
+        <!-- ---------------- Step 3 ---------------- -->
+        <section class="card step-card" data-step-card="3">
+          <button class="step-head" type="button" data-step-toggle="3">
+            <span class="step">3</span>
+            <span><strong>Spin, customize &amp; download</strong><small>Lineup, colours, print add-ons</small></span>
+            <span class="step-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div class="step-body">
+            <div class="studio-section">
+              <h3>Group lineup</h3>
+              <p class="hint" id="lineup-hint">Everyone stands side-by-side on the shelf. Drag chips to reorder, tap the eye to hide.</p>
+              <div id="lineup-chips" class="lineup-chips"></div>
+              <div class="plate-row">
+                <button id="plate-stl" class="btn btn-small" type="button" disabled>⬇ Group build plate STL</button>
+                <button id="plate-3mf" class="btn btn-small" type="button" disabled>3MF</button>
+              </div>
+            </div>
+
+            <div class="studio-section">
+              <h3>Filament &amp; colour studio</h3>
+              <div class="chips-line" id="budget-choice">
+                <span class="chips-label">Budget</span>
+                <button class="mini-chip" data-budget="1" type="button">1</button>
+                <button class="mini-chip" data-budget="4" type="button">4</button>
+                <button class="mini-chip" data-budget="8" type="button">8</button>
+              </div>
+              <div id="palette-presets" class="palette-presets"></div>
+              <div id="zone-swatches" class="zone-swatches"><p class="hint">Colour zones appear once your toy is built.</p></div>
+            </div>
+
+            <div class="studio-section">
+              <h3>Print-ready add-ons</h3>
+              <div id="height-presets" class="height-presets">
+                <button class="height-pill" data-height="mini" type="button">Mini <small>60 mm</small></button>
+                <button class="height-pill active" data-height="standard" type="button">Standard <small>100 mm</small></button>
+                <button class="height-pill" data-height="desk" type="button">Desk <small>150 mm</small></button>
+              </div>
+              <label class="field-label" for="base-text">Name on the base <small>(optional, A–Z 0–9)</small></label>
+              <input id="base-text" class="text-input" maxlength="16" placeholder="e.g. MIA" autocomplete="off" />
+              <label class="check-row"><input id="addon-keychain" type="checkbox" /> Keychain loop</label>
+              <label class="check-row"><input id="addon-magnet" type="checkbox" /> Fridge-magnet recess</label>
+              <button id="apply-addons" class="btn btn-block" type="button" disabled>Apply add-ons to the selected figure</button>
+              <div id="addon-stats" class="addon-stats" aria-live="polite"></div>
+            </div>
+
+            <div class="studio-section">
+              <h3>Downloads</h3>
+              <div id="subject-downloads" class="subject-downloads"><p class="hint">Your files appear here when the 3D toy is ready.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ---------------- More styles & advanced ---------------- -->
+        <details class="card advanced-drawer" id="advanced-drawer">
+          <summary>
+            <span><strong>More styles &amp; advanced</strong><small>Flat cutout, relief, lithophane, AI 3D, cleanup &amp; export</small></span>
+            <span class="summary-chevron" aria-hidden="true">⌄</span>
+          </summary>
+
+          <div class="drawer-section">
+            <h3>Model style</h3>
+            <div class="style-grid" id="style-grid">
+              <button class="style-card active" data-mode="figurine" type="button">
+                <strong>Figurine</strong><small>Puffy toy standing on a plinth</small>
+              </button>
+              <button class="style-card" data-mode="flat" type="button">
+                <strong>Flat cutout</strong><small>Sign, stencil, cookie cutter, keychain</small>
+              </button>
+              <button class="style-card" data-mode="relief" type="button">
+                <strong>Relief plaque</strong><small>Photo shaded into a bas-relief tile</small>
+              </button>
+              <button class="style-card" data-mode="lithophane" type="button">
+                <strong>Lithophane</strong><small>Curved lamp panel</small>
+              </button>
+              <button class="style-card" data-mode="ai3d" type="button">
+                <strong>AI 3D figurine ✨</strong><small>True sculpted 3D (cloud AI)</small>
+              </button>
+            </div>
+            <p class="hint" id="mode-hint"></p>
+          </div>
+
+          <div class="drawer-section">
+            <h3>Size &amp; shape</h3>
+            <div class="control-row" data-for-modes="figurine flat relief lithophane ai3d">
+              <label for="width-mm">Width</label>
+              <input id="width-mm" type="range" min="30" max="220" step="1" value="100" />
+              <span class="value"><span id="width-mm-value">100</span> mm</span>
+            </div>
+            <div class="control-row" data-for-modes="figurine flat">
+              <label for="depth-mm">Thickness</label>
+              <input id="depth-mm" type="range" min="0" max="40" step="0.5" value="0" />
+              <span class="value"><span id="depth-mm-value">Auto</span></span>
+            </div>
+            <div class="control-row" data-for-modes="figurine flat">
+              <label for="puff">Puffiness</label>
+              <input id="puff" type="range" min="0" max="100" step="1" value="65" />
+              <span class="value"><span id="puff-value">65</span>%</span>
+            </div>
+            <div class="control-row" data-for-modes="figurine">
+              <label>Stand</label>
+              <div class="seg" id="base-seg">
+                <button data-base="none" type="button">None</button>
+                <button data-base="plinth" class="active" type="button">Oval plinth</button>
+                <button data-base="rectplinth" type="button">Rect block</button>
+              </div>
+            </div>
+            <div class="control-row" data-for-modes="relief">
+              <label for="relief-mm">Relief height</label>
+              <input id="relief-mm" type="range" min="1" max="12" step="0.5" value="4" />
+              <span class="value"><span id="relief-mm-value">4</span> mm</span>
+            </div>
+            <div class="control-row" data-for-modes="lithophane">
+              <label for="litho-angle">Curve</label>
+              <input id="litho-angle" type="range" min="45" max="150" step="5" value="90" />
+              <span class="value"><span id="litho-angle-value">90</span>°</span>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <h3>Picture cleanup</h3>
+            <label class="field-label" for="seg-method">Background removal</label>
+            <select id="seg-method">
+              <option value="ml">AI subject — photos of people/pets</option>
+              <option value="flood" selected>Flood from edges — outline drawings</option>
+              <option value="distance">Colour distance — object on a plain background</option>
+              <option value="luma">Black &amp; white threshold — scans / stencil art</option>
+              <option value="alpha">Transparent background — stickers &amp; PNG art</option>
+            </select>
+            <p class="hint" id="seg-help"></p>
+            <div class="control-row">
+              <label for="seg-tolerance">Tolerance</label>
+              <input id="seg-tolerance" type="range" min="0" max="100" step="1" value="16" />
+              <span class="value"><span id="seg-tolerance-value">16</span>%</span>
+            </div>
+            <label class="check-row"><input id="seg-invert" type="checkbox" /> Invert (white doodle on black paper)</label>
+            <div class="control-row">
+              <label for="detail">Detail</label>
+              <input id="detail" type="range" min="0" max="100" step="1" value="35" />
+              <span class="value" id="detail-value">Smooth</span>
+            </div>
+            <div class="control-row">
+              <label for="fill-holes">Fill small gaps</label>
+              <input id="fill-holes" type="range" min="0" max="100" step="1" value="20" />
+              <span class="value"><span id="fill-holes-value">20</span>%</span>
+            </div>
+            <div class="control-row">
+              <label for="proc-res">Quality</label>
+              <div class="seg" id="res-seg">
+                <button data-res="384" type="button">Fast</button>
+                <button data-res="640" class="active" type="button">Nice</button>
+                <button data-res="900" type="button">Max</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="drawer-section" id="card-ai3d" hidden>
+            <h3>AI 3D generation ✨</h3>
+            <p class="hint" style="margin-top:0">A cloud image-to-3D model sculpts a real 3D figurine from your picture. It uses your own provider API key (stored only in this browser) and provider credits (~1–3 min per generation).</p>
+            <label class="field-label" for="ai-provider">Provider</label>
+            <select id="ai-provider">
+              <option value="home" selected>🏠 Home GPU — your PC via Tailscale (free, no key)</option>
+              <option value="tripo">Tripo cloud — pay-per-credit, no plan needed</option>
+              <option value="meshy">Meshy cloud — needs a Pro-plan API key</option>
+            </select>
+            <label class="field-label" for="ai-key" style="margin-top:10px">API key</label>
+            <input id="ai-key" class="text-input" type="password" autocomplete="off" placeholder="Paste your API key (saved in this browser only)" />
+            <p class="hint">Get a key: <a id="ai-key-link" href="https://developers.tripo3d.ai/en/keys" target="_blank" rel="noopener">Tripo API Keys</a></p>
+            <button id="ai-generate" class="btn btn-primary btn-block" type="button" style="margin-top:10px">✨ Generate true-3D figurine</button>
+            <div class="export-row" style="margin-top:8px">
+              <button id="ai-rot-x" class="btn btn-small" type="button" title="Tip the model upright in 90° steps">⟳ Tip upright 90°</button>
+              <button id="ai-rot-z" class="btn btn-small" type="button" title="Spin the model 90°">⟳ Spin 90°</button>
+            </div>
+            <label class="check-row"><input id="ai-scale-height" type="checkbox" checked /> Scale by height (Width slider = target height in mm)</label>
+            <p class="hint" id="ai-status"></p>
+            <div style="border-top:2px dashed var(--line);margin-top:14px;padding-top:12px">
+              <p class="hint" style="margin-top:0"><strong>No API key?</strong> Generate a model for free in the <a href="https://studio.tripo3d.ai/" target="_blank" rel="noopener">Tripo Studio</a> or <a href="https://www.meshy.ai/" target="_blank" rel="noopener">Meshy</a> web app (Image to 3D), download its <b>.glb</b>, then import it here:</p>
+              <button id="ai-import" class="btn btn-block" type="button">⬆ Import generated .glb</button>
+              <input id="glb-input" type="file" accept=".glb,model/gltf-binary" hidden />
+            </div>
+            <p class="hint">The picture is sent to your local ML service, which forwards it to the provider you chose. Your key is forwarded only — never stored by the service or logged.</p>
+          </section>
+
+          <div class="drawer-section">
+            <h3>Classic preview</h3>
+            <div class="classic-toolbar">
+              <div class="seg" id="preview-seg">
+                <button data-preview="original" type="button">Original</button>
+                <button data-preview="mask" class="active" type="button">Silhouette</button>
+                <button data-preview="edge" type="button">Outline</button>
+              </div>
+              <label class="check-row compact"><input id="toggle-rotate" type="checkbox" checked /> Spin</label>
+              <label class="check-row compact"><input id="toggle-wire" type="checkbox" /> Wireframe</label>
+              <div class="swatches" id="filament-swatches"></div>
+              <button id="reset-view" class="btn btn-small" type="button">Reset view</button>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <h3>Classic download</h3>
+            <button id="dl-stl" class="btn btn-primary btn-block" type="button">⬇ Download STL <small>for your slicer</small></button>
+            <div class="export-row">
+              <button id="dl-3mf" class="btn" type="button">3MF</button>
+              <button id="dl-obj" class="btn" type="button">OBJ</button>
+              <button id="dl-glb" class="btn" type="button" title="Full-colour GLB from the AI provider" hidden>GLB ✨</button>
+              <button id="copy-cli" class="btn" type="button" title="Copy the equivalent command-line invocation">Copy CLI cmd</button>
+            </div>
+            <p class="hint" id="cli-cmd" hidden></p>
+            <p class="hint">STL opens in PrusaSlicer, Bambu Studio, OrcaSlicer, Cura… 3MF keeps it in one tidy file.</p>
+          </div>
+        </details>
+      </aside>
+
+      <!-- ===================== RIGHT: the stage ===================== -->
+      <div class="stage">
+        <div class="card viewport-card">
+          <div class="stage-head">
+            <div>
+              <h2 id="stage-title">Your toy studio</h2>
+              <p class="hint" id="stage-subtitle">Drop a picture, then watch it become a toy.</p>
+            </div>
+            <div class="classic-pill" id="classic-pill" hidden>
+              <span>Classic style</span>
+              <button id="back-to-toy" class="btn btn-small" type="button">Back to Toy Studio</button>
+            </div>
+          </div>
+
+          <div class="viewport-wrap">
+            <div id="viewport"></div>
+            <canvas id="preview-2d" width="640" height="480" hidden></canvas>
+            <div class="viewport-pills" id="viewport-pills">
+              <div class="pill-group" role="group" aria-label="Camera view">
+                <button class="pill" data-view="front" type="button">Front</button>
+                <button class="pill active" data-view="tq" type="button">3/4</button>
+                <button class="pill" data-view="back" type="button">Back</button>
+              </div>
+              <div class="pill-group" role="group" aria-label="Look">
+                <button class="pill active" data-render="color" type="button">Colour</button>
+                <button class="pill" data-render="clay" type="button">Clay</button>
+              </div>
+              <button class="pill pill-spin active" id="pill-spin" type="button" aria-pressed="true">⟳ Spin</button>
+            </div>
+            <div id="viewport-chips" class="viewport-chips"></div>
+            <div id="busy" class="busy" hidden><span class="spinner"></span> Tracing your doodle…</div>
+            <div id="error-banner" class="error-banner" hidden></div>
+          </div>
+        </div>
+
+        <div class="stage-bottom">
+          <section class="card report-card">
+            <h2>Print report</h2>
+            <div id="stats-grid" class="stats-grid"></div>
+            <ul id="checks" class="checks"></ul>
+          </section>
+          <section class="card tips-card">
+            <h2 id="tips-title">How to print it</h2>
+            <ul id="tips" class="tips"></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>Squiggle3D Toy Studio turns a picture or doodle into a solid, watertight, print-ready toy — made on your own machine. Prefer a true sculpted character? The picture-to-3D workflow covers it from start to finish.</p>
+    </footer>
+
+  </body>
+</html>

@@ -1,0 +1,5 @@
+.env
+.context-state.md
+
+# game build is copied in from the capybara-sensei repo (about 100 MB of voice audio)
+sites/capybara/play/

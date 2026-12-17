@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>marcusball.nz</title>
+<style>
+:root{--face:#c0c0c0;--hi:#fff;--sh:#808080;--dk:#000;--navy:#000080;--teal:#008080;
+--font:"MS Sans Serif","Microsoft Sans Serif",Tahoma,Geneva,"DejaVu Sans",Arial,sans-serif;
+--mono:ui-monospace,"Courier New",Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--teal);font:13px/1.35 var(--font);color:#000;touch-action:manipulation}
+a{color:#0000ee}
+:focus-visible{outline:1px dotted #000;outline-offset:-4px;box-shadow:0 0 0 2px #ff0}
+.bevel{background:var(--face);border:2px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:inset -1px -1px var(--sh),inset 1px 1px #dfdfdf}
+.sunk{border:2px solid;border-color:var(--sh) var(--hi) var(--hi) var(--sh);box-shadow:inset 1px 1px var(--dk)}
+.btn{font:inherit;color:#000;background:var(--face);padding:5px 14px;min-height:28px;border:2px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:inset -1px -1px var(--sh),inset 1px 1px #dfdfdf;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:active,.btn.on{border-color:var(--dk) var(--hi) var(--hi) var(--dk);box-shadow:inset 1px 1px var(--sh);padding:6px 13px 4px 15px}
+.btn.def{outline:1px solid #000;outline-offset:-1px;font-weight:bold}
+#desktop{position:fixed;inset:0 0 34px 0;padding:10px;display:flex;flex-direction:column;flex-wrap:wrap;align-content:flex-start;gap:6px;overflow:hidden}
+.icon{width:84px;padding:4px;background:none;border:1px dotted transparent;color:#fff;font:inherit;text-align:center;cursor:pointer;text-shadow:1px 1px #000;display:flex;flex-direction:column;align-items:center;gap:4px}
+.icon:hover,.icon:focus-visible{border-color:#fff}
+.icon:focus-visible{background:rgba(0,0,128,.6);box-shadow:none;outline:none}
+.glyph{width:40px;height:40px;display:grid;place-items:center;font-size:26px;background:var(--face);border:2px solid;border-color:#fff #444 #444 #fff;color:#000;image-rendering:pixelated}
+.win{position:absolute;display:none;flex-direction:column;min-width:260px;max-width:96vw;padding:3px}
+.win.open{display:flex}
+.tb{display:flex;align-items:center;gap:4px;padding:3px 3px 3px 5px;background:linear-gradient(90deg,#808080,#a0a0a0);color:#d4d4d4;font-weight:bold;cursor:grab;user-select:none;touch-action:none}
+.win.active .tb{background:linear-gradient(90deg,var(--navy),#1084d0);color:#fff}
+.tb span.t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tb button{width:20px;height:18px;padding:0;font:bold 11px var(--font);line-height:1;background:var(--face);border:2px solid;border-color:#fff #000 #000 #fff;box-shadow:inset -1px -1px #808080;cursor:pointer;color:#000}
+.tb button:active{border-color:#000 #fff #fff #000;box-shadow:none}
+.body{padding:12px;margin-top:3px;background:var(--face);max-height:calc(100vh - 110px);overflow:auto}
+.body h1{font-size:18px;margin:0 0 8px}
+.body p{margin:0 0 10px}
+.panel{background:#fff;padding:10px;margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pbig{font-size:44px;text-align:center;margin-bottom:6px}
+.tag{font-family:var(--mono);font-size:12px;color:#444;word-break:break-all}
+#bar{position:fixed;left:0;right:0;bottom:0;height:34px;display:flex;align-items:center;gap:4px;padding:3px;z-index:900}
+#start{font-weight:bold;font-size:14px}
+#tasks{flex:1;display:flex;gap:3px;overflow:hidden}
+.task{max-width:130px;min-width:34px;flex:0 1 130px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block;text-align:left;padding:4px 8px}
+#clock{padding:4px 10px;font-size:12px;white-space:nowrap}
+#menu{position:fixed;left:3px;bottom:36px;width:230px;z-index:950;display:none;padding:3px}
+#menu.open{display:flex}
+#menu .side{width:26px;background:linear-gradient(0deg,var(--navy),#1084d0);position:relative}
+#menu .side b{position:absolute;left:3px;bottom:6px;writing-mode:vertical-rl;transform:rotate(180deg);color:#fff;font-size:17px;letter-spacing:1px}
+#menu ul{list-style:none;margin:0;padding:2px 0;flex:1}
+#menu li button{width:100%;text-align:left;font:inherit;background:none;border:0;padding:7px 10px;display:flex;gap:10px;cursor:pointer;color:#000}
+#menu li button:hover,#menu li button:focus-visible{background:var(--navy);color:#fff}
+#menu hr{border:0;border-top:1px solid var(--sh);border-bottom:1px solid #fff;margin:3px 2px}
+#boot{position:fixed;inset:0;background:#000;color:#c0c0c0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:var(--mono);cursor:pointer;padding:20px;text-align:center}
+#boot.gone{display:none}
+#boot pre{margin:0;font:inherit;text-align:left;min-height:7.5em}
+#boot .logo{font-size:26px;color:#fff;font-weight:bold;letter-spacing:2px}
+#boot .pb{width:min(280px,80vw);height:18px;padding:2px;border:2px solid #808080}
+#boot .pb i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#000080 0 10px,#000 10px 12px)}
+#bsod{position:fixed;inset:0;background:#0000aa;color:#fff;font-family:var(--mono);z-index:1900;display:none;padding:8vh 6vw;cursor:pointer;font-size:14px}
+#bsod.open{display:block}
+.mines{display:grid;grid-template-columns:repeat(9,30px);gap:0;justify-content:center;margin-top:8px}
+.mines button{width:30px;height:30px;padding:0;font:bold 15px var(--mono);background:var(--face);border:2px solid;border-color:#fff #808080 #808080 #fff;cursor:pointer;color:#000}
+.mines button.r{border:1px solid #808080;border-width:1px 0 0 1px;cursor:default}
+.mines .n1{color:#00f}.mines .n2{color:#080}.mines .n3{color:#f00}.mines .n4{color:#008}.mines .n5,.mines .n6,.mines .n7,.mines .n8{color:#800}
+.lcd{font:bold 18px var(--mono);background:#000;color:#f00;padding:2px 8px}
+ul.bin{list-style:none;margin:0;padding:0}
+ul.bin li{padding:3px 0}
+@media (max-width:640px){
+ #desktop{flex-direction:row;align-content:flex-start;gap:4px;padding:8px}
+ .icon{width:calc((100vw - 32px)/3);padding:8px 2px}
+ .glyph{width:48px;height:48px;font-size:30px}
+ .win{position:fixed!important;left:0!important;top:0!important;right:0;bottom:34px;width:auto!important;max-width:none;min-width:0}
+ .body{flex:1;max-height:none}
+ .tb{cursor:default}
+ .btn{min-height:40px}
+ .task{flex:0 0 34px;min-width:34px;max-width:34px;padding:4px 2px;text-align:center}
+ .mines{grid-template-columns:repeat(9,minmax(0,1fr))}.mines button{width:100%;height:auto;aspect-ratio:1}
+}
+@media (prefers-reduced-motion:no-preference){
+ .win.open{animation:pop .15s ease-out}
+ @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+ .blink{animation:bl 1s steps(2) infinite}
+ @keyframes bl{50%{opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="boot" role="status" aria-live="polite" tabindex="0">
+ <div class="logo">marcusball.nz</div>
+ <pre id="bootlog"></pre>
+ <div class="pb" aria-hidden="true"><i id="bootbar"></i></div>
+ <div>Starting up… <span class="blink">(click or press any key to skip)</span></div>
+</div>
+
+<div id="bsod" role="alertdialog" aria-label="Fake error screen" tabindex="0">
+ <p>A fatal exception 0E has occurred at 0028:C0011E36 in VXD VMM(01).</p>
+ <p>The current application will be terminated. Just kidding, you deleted the Recycle Bin. Nothing was harmed.</p>
+ <p>* Press any key or click to return to the desktop.<br>* You will lose nothing. Probably.</p>
+</div>
+
+<main id="desktop" aria-label="Desktop">
+ <noscript><div class="win open bevel" style="position:static;margin:8px"><div class="body"><h1>marcusball.nz</h1><p>Marcus's playground. Enable JavaScript for the desktop, or follow the links:</p><ul>
+ <li><a href="https://squiggle.marcusball.nz">Squiggle3D</a></li><li><a href="https://transom.marcusball.nz">Transom</a></li><li><a href="https://dropagent.marcusball.nz">DropAgent</a></li><li><a href="https://capybara.marcusball.nz">Capybara Sensei</a></li><li><a href="https://mosaic.marcusball.nz">Photomosaic</a></li></ul></div></div></noscript>
+</main>
+
+<div id="menu" class="bevel" role="menu" aria-label="Start menu"><div class="side"><b>Marcus95</b></div><ul id="menulist"></ul></div>
+
+<div id="bar" class="bevel" role="toolbar" aria-label="Taskbar">
+ <button id="start" class="btn" aria-haspopup="true" aria-expanded="false">⊞ Start</button>
+ <div id="tasks"></div>
+ <div id="clock" class="sunk" aria-label="Clock">--:--</div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s)};
+var desktop=$("#desktop"),tasks=$("#tasks"),menu=$("#menu"),startBtn=$("#start");
+var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+var mobile=function(){return window.innerWidth<=640};
+
+var projects=[
+ {id:"squiggle",name:"Squiggle3D",ico:"✏️",d:"Turn a picture or doodle into a 3D-printable model.",u:"https://squiggle.marcusball.nz"},
+ {id:"transom",name:"Transom",ico:"📞",d:"AI phone, text and email assistant for NZ property managers.",u:"https://transom.marcusball.nz"},
+ {id:"dropagent",name:"DropAgent",ico:"🧾",d:"Invoices and timesheets into verified registers.",u:"https://dropagent.marcusball.nz"},
+ {id:"capybara",name:"Capybara Sensei",ico:"🦫",d:"A learning game for Kiwi kids.",u:"https://capybara.marcusball.nz"},
+ {id:"mosaic",name:"Photomosaic",ico:"🖼️",d:"Print-ready mosaics from photo libraries.",u:"https://mosaic.marcusball.nz"}
+];
+var wins={},order=[],z=10,activeId=null,cascade=0;
+
+function el(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
+
+function makeWin(id,title,ico,bodyNode,w){
+ var win=el("section","win bevel");win.setAttribute("role","dialog");win.setAttribute("aria-label",title);win.id="w-"+id;
+ win.style.width=(w||340)+"px";
+ var tb=el("div","tb");
+ tb.appendChild(el("span","",ico));
+ var t=el("span","t");t.textContent=title;tb.appendChild(t);
+ var min=el("button","","_");min.title="Minimise";min.setAttribute("aria-label","Minimise "+title);
+ var cl=el("button","","✕");cl.title="Close";cl.setAttribute("aria-label","Close "+title);
+ tb.appendChild(min);tb.appendChild(cl);
+ var body=el("div","body");body.appendChild(bodyNode);
+ win.appendChild(tb);win.appendChild(body);desktop.appendChild(win);
+ var task=el("button","btn task");task.textContent=ico+" "+title;task.style.display="none";task.setAttribute("aria-label",title);
+ tasks.appendChild(task);
+ var o={id:id,win:win,task:task,title:title,min:false};wins[id]=o;
+ var n=cascade++%6;
+ win.style.left=Math.min(110+n*28,Math.max(0,innerWidth-(w||340)-10))+"px";win.style.top=(24+n*28)+"px";
+ win.addEventListener("pointerdown",function(){focusWin(id)});
+ cl.addEventListener("click",function(e){e.stopPropagation();closeWin(id)});
+ min.addEventListener("click",function(e){e.stopPropagation();minWin(id)});
+ task.addEventListener("click",function(){if(activeId===id&&!o.min)minWin(id);else openWin(id)});
+ // dragging
+ tb.addEventListener("pointerdown",function(e){
+  if(e.target.closest("button")||mobile())return;
+  var sx=e.clientX,sy=e.clientY,ox=win.offsetLeft,oy=win.offsetTop;
+  tb.setPointerCapture(e.pointerId);tb.style.cursor="grabbing";
+  function mv(ev){
+   var x=ox+ev.clientX-sx,y=oy+ev.clientY-sy;
+   x=Math.max(-win.offsetWidth+60,Math.min(innerWidth-60,x));y=Math.max(0,Math.min(innerHeight-70,y));
+   win.style.left=x+"px";win.style.top=y+"px";
+  }
+  function up(){tb.removeEventListener("pointermove",mv);tb.removeEventListener("pointerup",up);tb.removeEventListener("pointercancel",up);tb.style.cursor=""}
+  tb.addEventListener("pointermove",mv);tb.addEventListener("pointerup",up);tb.addEventListener("pointercancel",up);
+ });
+ tb.addEventListener("dblclick",function(e){if(!e.target.closest("button"))minWin(id)});
+ return o;
+}
+function focusWin(id){
+ var o=wins[id];if(!o)return;
+ for(var k in wins){wins[k].win.classList.remove("active");wins[k].task.classList.remove("on")}
+ o.win.classList.add("active");o.task.classList.add("on");o.win.style.zIndex=++z;activeId=id;
+}
+function openWin(id){
+ var o=wins[id];if(!o)return;
+ o.win.classList.add("open");o.task.style.display="";o.min=false;closeMenu();focusWin(id);
+ var f=o.win.querySelector("a.btn,button.btn,.body button");if(f)f.focus({preventScroll:true});
+}
+function minWin(id){var o=wins[id];o.win.classList.remove("open");o.min=true;o.win.classList.remove("active");o.task.classList.remove("on");if(activeId===id)activeId=null}
+function closeWin(id){
+ var o=wins[id];o.win.classList.remove("open");o.task.style.display="none";o.min=false;o.win.classList.remove("active");
+ if(activeId===id)activeId=null;
+ var ic=document.querySelector('.icon[data-id="'+id+'"]');if(ic)ic.focus();
+}
+
+function addIcon(id,name,ico){
+ var b=el("button","icon");b.dataset.id=id;
+ b.innerHTML='<span class="glyph" aria-hidden="true">'+ico+'</span><span>'+name+'</span>';
+ b.addEventListener("click",function(){if(id==="bin"||true)openWin(id)});
+ b.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openWin(id)}});
+ desktop.appendChild(b);
+}
+
+// ---- Welcome
+var wb=el("div","",
+ '<div class="pbig" aria-hidden="true">🖥️</div><h1>Welcome to Marcus\'s playground</h1>'+
+ '<div class="panel sunk"><p>Small projects, built for fun and for real use. Everything here is hosted at home on a Synology NAS, behind a Cloudflare Tunnel.</p>'+
+ '<p style="margin:0">Double-click (or tap) an icon to open a project, then hit <b>Open</b> to visit it. Try the Start menu too. There are a couple of things hidden on this desktop.</p></div>'+
+ '<div class="row"><button class="btn def" type="button" data-close>OK</button></div>');
+wb.querySelector("[data-close]").addEventListener("click",function(){closeWin("welcome")});
+makeWin("welcome","Welcome","👋",wb,380);
+
+// ---- Projects
+projects.forEach(function(p){
+ var b=el("div","");
+ var big=el("div","pbig");big.setAttribute("aria-hidden","true");big.textContent=p.ico;
+ var h=el("h1");h.textContent=p.name;
+ var pan=el("div","panel sunk");var para=el("p");para.textContent=p.d;para.style.margin="0 0 8px";
+ var tg=el("div","tag");tg.textContent=p.u.replace("https://","");pan.appendChild(para);pan.appendChild(tg);
+ var row=el("div","row");
+ var a=el("a","btn def");a.href=p.u;a.target="_blank";a.rel="noopener";a.textContent="Open "+p.name+" ↗";
+ var c=el("button","btn");c.type="button";c.textContent="Close";c.addEventListener("click",function(){closeWin(p.id)});
+ row.appendChild(a);row.appendChild(c);
+ [big,h,pan,row].forEach(function(n){b.appendChild(n)});
+ makeWin(p.id,p.name,p.ico,b,360);
+ addIcon(p.id,p.name,p.ico);
+});
+addIcon("welcome","Welcome","👋");
+
+// ---- Minesweeper
+(function(){
+ var W=9,H=9,M=10,cells,state,flags,over,first,flagMode=false,timer=null,secs=0;
+ var root=el("div","");
+ var top=el("div","row");top.style.justifyContent="space-between";
+ var mc=el("div","lcd"),face=el("button","btn","🙂"),tc=el("div","lcd");face.setAttribute("aria-label","New game");
+ top.appendChild(mc);top.appendChild(face);top.appendChild(tc);
+ var fm=el("button","btn","🚩 Flag mode: off");fm.type="button";fm.style.marginTop="8px";fm.setAttribute("aria-pressed","false");
+ var grid=el("div","mines");grid.setAttribute("role","grid");grid.setAttribute("aria-label","Minefield");
+ var msg=el("p","");msg.style.margin="8px 0 0";msg.setAttribute("aria-live","polite");
+ root.appendChild(top);root.appendChild(fm);root.appendChild(grid);root.appendChild(msg);
+ function pad(n){n=Math.max(0,Math.min(999,n));return ("00"+n).slice(-3)}
+ function nb(i,f){var x=i%W,y=(i/W)|0;for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H)f(ny*W+nx)}}
+ function reset(){
+  clearInterval(timer);timer=null;secs=0;over=false;first=true;flags=0;
+  cells=[];for(var i=0;i<W*H;i++)cells.push({m:false,o:false,f:false,n:0});
+  grid.innerHTML="";cells.forEach(function(c,i){
+   var b=el("button");b.type="button";b.setAttribute("role","gridcell");b.setAttribute("aria-label","Hidden cell "+(i+1));c.b=b;
+   b.addEventListener("click",function(){act(i)});
+   b.addEventListener("contextmenu",function(e){e.preventDefault();flag(i)});
+   grid.appendChild(b);
+  });
+  face.textContent="🙂";msg.textContent="Find all the safe squares. Use Flag mode on touch screens.";draw();
+ }
+ function draw(){mc.textContent=pad(M-flags);tc.textContent=pad(secs)}
+ function place(safe){var n=0;while(n<M){var i=(Math.random()*W*H)|0;if(i===safe||cells[i].m)continue;cells[i].m=true;n++}
+  cells.forEach(function(c,i){var k=0;nb(i,function(j){if(cells[j].m)k++});c.n=k})}
+ function flag(i){var c=cells[i];if(over||c.o)return;c.f=!c.f;flags+=c.f?1:-1;c.b.textContent=c.f?"🚩":"";draw()}
+ function reveal(i){var c=cells[i];if(c.o||c.f)return;c.o=true;c.b.className="r"+(c.n?" n"+c.n:"");c.b.textContent=c.m?"💣":(c.n||"");c.b.setAttribute("aria-label",c.m?"Mine":c.n+" nearby");
+  if(!c.m&&!c.n)nb(i,reveal)}
+ function act(i){
+  if(over)return;if(flagMode){flag(i);return}
+  var c=cells[i];if(c.f||c.o)return;
+  if(first){first=false;place(i);timer=setInterval(function(){secs++;draw()},1000)}
+  if(c.m){over=true;clearInterval(timer);cells.forEach(function(x,j){if(x.m){x.o=true;x.b.className="r";x.b.textContent="💣"}});c.b.style.background="#f00";face.textContent="😵";msg.textContent="Boom. Hit the face to try again.";return}
+  reveal(i);
+  var left=cells.filter(function(x){return !x.o&&!x.m}).length;
+  if(!left){over=true;clearInterval(timer);face.textContent="😎";msg.textContent="Cleared in "+secs+"s. Nicely done!"}
+ }
+ face.addEventListener("click",reset);
+ fm.addEventListener("click",function(){flagMode=!flagMode;fm.classList.toggle("on",flagMode);fm.textContent="🚩 Flag mode: "+(flagMode?"on":"off");fm.setAttribute("aria-pressed",flagMode)});
+ reset();
+ makeWin("mines","Minesweeper","💣",root,320);
+ addIcon("mines","Minesweeper","💣");
+})();
+
+// ---- Recycle Bin
+(function(){
+ var b=el("div","",
+  '<div class="panel sunk"><ul class="bin"><li>📄 final_final_v7_REAL.doc</li><li>📄 todo_someday.txt</li><li>🗂️ ideas_that_seemed_good_at_2am</li><li>📄 working_prototype_(it_was_not).zip</li><li>📄 side_project_number_six.txt</li></ul></div>'+
+  '<div class="row"><button class="btn" type="button" id="emptybin">Empty Recycle Bin</button></div><p id="binmsg" style="margin:8px 0 0" aria-live="polite"></p>');
+ makeWin("bin","Recycle Bin","🗑️",b,340);addIcon("bin","Recycle Bin","🗑️");
+ b.querySelector("#emptybin").addEventListener("click",function(){
+  $("#bsod").classList.add("open");$("#bsod").focus();
+  b.querySelector(".bin").innerHTML="<li><i>(empty, for now)</i></li>";
+  b.querySelector("#binmsg").textContent="Don't worry, the ideas will be back.";
+ });
+ function back(){$("#bsod").classList.remove("open")}
+ $("#bsod").addEventListener("click",back);
+ $("#bsod").addEventListener("keydown",back);
+})();
+
+// ---- Start menu
+var items=[["welcome","👋","Welcome"]].concat(projects.map(function(p){return [p.id,p.ico,p.name]}),[["mines","💣","Minesweeper"],["bin","🗑️","Recycle Bin"]]);
+var ml=$("#menulist");
+items.forEach(function(it){var li=el("li");li.setAttribute("role","none");var b=el("button");b.type="button";b.setAttribute("role","menuitem");b.innerHTML='<span aria-hidden="true">'+it[1]+'</span><span>'+it[2]+'</span>';b.addEventListener("click",function(){openWin(it[0])});li.appendChild(b);ml.appendChild(li)});
+ml.appendChild(el("hr"));
+var sd=el("li");sd.setAttribute("role","none");var sb=el("button");sb.type="button";sb.setAttribute("role","menuitem");sb.innerHTML='<span aria-hidden="true">⏻</span><span>Shut Down…</span>';
+sb.addEventListener("click",function(){closeMenu();bootSeq(true)});sd.appendChild(sb);ml.appendChild(sd);
+
+function openMenu(){menu.classList.add("open");startBtn.classList.add("on");startBtn.setAttribute("aria-expanded","true");var f=menu.querySelector("button");if(f)f.focus()}
+function closeMenu(){menu.classList.remove("open");startBtn.classList.remove("on");startBtn.setAttribute("aria-expanded","false")}
+startBtn.addEventListener("click",function(e){e.stopPropagation();menu.classList.contains("open")?closeMenu():openMenu()});
+document.addEventListener("pointerdown",function(e){if(menu.classList.contains("open")&&!e.target.closest("#menu")&&!e.target.closest("#start"))closeMenu()});
+menu.addEventListener("keydown",function(e){
+ var bs=[].slice.call(menu.querySelectorAll("button")),i=bs.indexOf(document.activeElement);
+ if(e.key==="ArrowDown"){e.preventDefault();bs[(i+1)%bs.length].focus()}
+ if(e.key==="ArrowUp"){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}
+});
+document.addEventListener("keydown",function(e){
+ if(e.key!=="Escape")return;
+ if(menu.classList.contains("open")){closeMenu();startBtn.focus();return}
+ if(activeId)closeWin(activeId);
+});
+
+// ---- Clock
+function tick(){var d=new Date();$("#clock").textContent=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+tick();setInterval(tick,15000);
+
+// ---- Boot
+var bootEl=$("#boot"),bootTimer=null;
+function bootSeq(again){
+ var lines=["BIOS v9.5  (c) marcusball.nz","Checking memory… 640K OK","Detecting NAS… found, at home","Opening Cloudflare Tunnel… done","Loading playground…"];
+ var log=$("#bootlog"),bar=$("#bootbar"),i=0;
+ for(var k in wins)if(wins[k].win.classList.contains("open"))closeWin(k);
+ bootEl.classList.remove("gone");log.textContent="";bar.style.width="0";
+ function finish(){clearInterval(bootTimer);bootEl.classList.add("gone");bootEl.removeEventListener("click",finish);document.removeEventListener("keydown",kf);
+  openWin("welcome");}
+ function kf(){finish()}
+ bootEl.addEventListener("click",finish);document.addEventListener("keydown",kf);
+ if(reduce){log.textContent=lines.join("\n");bar.style.width="100%";bootTimer=setTimeout(finish,500);return}
+ bootTimer=setInterval(function(){
+  if(i<lines.length){log.textContent+=(i?"\n":"")+lines[i];i++}
+  bar.style.width=Math.min(100,i*20+Math.random()*10)+"%";
+  if(i>=lines.length){bar.style.width="100%";clearInterval(bootTimer);bootTimer=setTimeout(finish,500)}
+ },again?250:380);
+}
+bootSeq(false);
+})();
+</script>
+</body>
+</html>
