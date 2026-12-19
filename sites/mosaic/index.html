@@ -3,122 +3,146 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mosaic — a print-ready photomosaic from a photo library</title>
-<meta name="description" content="Mosaic builds a print-ready photomosaic, one portrait made of hundreds or thousands of small photos, from a Synology Photos or Google Photos library. 40 × 50 cm at 300 DPI.">
+<title>Mosaic — a print-ready photomosaic from your photos, in your browser</title>
+<meta name="description" content="Mosaic turns a portrait into a print-ready photomosaic made of thousands of your own photos. Everything runs privately in your browser: prepare tiles, match by colour, blend and export 40 × 50 cm at 300 DPI.">
 <meta name="theme-color" content="#f6f1e7">
-<style>
-:root{
-  --paper:#f6f1e7; --paper2:#efe8da; --ink:#1d1b18; --mute:#5a544a; --rule:#cfc6b4; --accent:#a8441f;
-  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
-}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:1.0625rem;line-height:1.65}
-a{color:var(--accent);text-underline-offset:.18em;text-decoration-thickness:1px}
-a:hover{color:var(--ink)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
-.label{font-variant:small-caps;letter-spacing:.14em;text-transform:lowercase;font-size:.9rem;color:var(--mute)}
-.label b{color:var(--accent);font-weight:400}
-header.top{display:flex;justify-content:space-between;align-items:baseline;padding:1.5rem 0;border-bottom:1px solid var(--rule)}
-header.top .mark{font-size:1.15rem;letter-spacing:.02em}
-h1{font-weight:400;font-size:clamp(2.6rem,9vw,6rem);line-height:1.02;letter-spacing:-.02em;margin:0 0 1.25rem}
-h1 em{color:var(--accent);font-style:italic}
-h2{font-weight:400;font-size:clamp(1.7rem,4.5vw,2.6rem);line-height:1.15;margin:0 0 1rem;letter-spacing:-.01em}
-.intro{padding:clamp(2.5rem,8vw,6rem) 0 clamp(2rem,5vw,3.5rem);max-width:46rem}
-.intro p.lede{font-size:clamp(1.15rem,2.6vw,1.4rem);color:var(--mute);margin:0;max-width:36em}
-.demo{display:grid;grid-template-columns:minmax(0,1fr);gap:2rem;padding-bottom:clamp(3rem,8vw,6rem)}
-@media(min-width:56rem){.demo{grid-template-columns:minmax(0,30rem) minmax(0,1fr);gap:4rem;align-items:start}}
-figure.frame{margin:0}
-.matte{background:#fffdf8;padding:clamp(.6rem,3vw,1.5rem);border:1px solid var(--rule);box-shadow:0 1px 0 var(--rule),0 18px 40px -22px rgba(29,27,24,.35)}
-#stage{display:block;width:100%;aspect-ratio:4/5;touch-action:pan-y;cursor:crosshair;background:var(--paper2)}
-figcaption.museum{margin-top:1rem;font-size:.92rem;color:var(--mute);border-top:1px solid var(--rule);padding-top:.6rem}
-figcaption.museum i{color:var(--ink)}
-.panel h2{margin-top:0}
-.ctrl{border-top:1px solid var(--rule);padding:1.1rem 0}
-.ctrl:last-of-type{border-bottom:1px solid var(--rule)}
-.row{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap}
-.count{font-size:1.6rem;font-variant-numeric:tabular-nums}
-input[type=range]{width:100%;margin:.9rem 0 .2rem;accent-color:var(--accent);height:2rem;background:none}
-.btns{display:flex;gap:.75rem;flex-wrap:wrap}
-button{font:inherit;font-variant:small-caps;letter-spacing:.12em;font-size:1rem;padding:.65rem 1.3rem;min-height:2.75rem;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0}
-button:hover{background:var(--ink);color:var(--paper)}
-button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-button.primary:hover{background:var(--ink);border-color:var(--ink)}
-button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-dl.tile{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.25rem 1.25rem;font-size:.98rem;min-height:7.5rem}
-dl.tile dt{font-variant:small-caps;letter-spacing:.12em;color:var(--mute)}
-dl.tile dd{margin:0;font-variant-numeric:tabular-nums}
-.sw{display:inline-block;width:.85em;height:.85em;border:1px solid var(--ink);vertical-align:-.05em;margin-right:.4em}
-.hint{color:var(--mute);font-size:.95rem;margin:.9rem 0 0}
-section.block{border-top:1px solid var(--rule);padding:clamp(2.5rem,7vw,5rem) 0}
-ol.steps{list-style:none;margin:2rem 0 0;padding:0;display:grid;gap:0}
-ol.steps li{display:grid;grid-template-columns:3.2rem 1fr;gap:.5rem 1rem;padding:1.4rem 0;border-top:1px solid var(--rule)}
-ol.steps li:last-child{border-bottom:1px solid var(--rule)}
-ol.steps .n{font-size:2.2rem;line-height:1;color:var(--accent);font-style:italic}
-ol.steps h3{font-weight:400;font-size:1.35rem;margin:0 0 .3rem}
-ol.steps p{margin:0;color:var(--mute);max-width:40em}
-@media(min-width:48rem){ol.steps li{grid-template-columns:5rem 14rem 1fr;align-items:baseline}ol.steps h3{margin:0}}
-table.spec{width:100%;border-collapse:collapse;margin-top:1.5rem;max-width:44rem}
-table.spec th,table.spec td{text-align:left;padding:.85rem 0;border-top:1px solid var(--rule);vertical-align:baseline}
-table.spec tr:last-child th,table.spec tr:last-child td{border-bottom:1px solid var(--rule)}
-table.spec th{font-weight:400;font-variant:small-caps;letter-spacing:.12em;color:var(--mute);width:42%;padding-right:1rem}
-table.spec td{font-variant-numeric:tabular-nums}
-.note{color:var(--mute);max-width:40em}
-footer{border-top:1px solid var(--ink);padding:2rem 0 3rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem;color:var(--mute)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23f6f1e7'/%3E%3Crect x='8' y='8' width='22' height='22' fill='%23a8441f'/%3E%3Crect x='34' y='8' width='22' height='22' fill='%231d1b18' opacity='.45'/%3E%3Crect x='8' y='34' width='22' height='22' fill='%231d1b18' opacity='.3'/%3E%3Crect x='34' y='34' width='22' height='22' fill='%23a8441f' opacity='.65'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="js/app.js"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <span class="mark">Mosaic</span>
-    <span class="label"><a href="https://github.com/teihoata/photomosaic" rel="noopener">Open source on GitHub ↗</a></span>
+    <nav class="label" aria-label="Links">
+      <a href="https://github.com/teihoata/photomosaic" rel="noopener">Open source on GitHub ↗</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://marcusball.nz">marcusball.nz ↗</a>
+    </nav>
   </header>
 
   <section class="intro">
-    <p class="label"><b>No. 01</b> &nbsp;·&nbsp; Photomosaic, for print</p>
+    <p class="label"><b>No. 01</b> &nbsp;·&nbsp; Photomosaic, for print &nbsp;·&nbsp; runs in your browser</p>
     <h1>One portrait, made of <em>thousands</em> of small photos.</h1>
-    <p class="lede">Mosaic gathers a photo library, prepares every picture as a tile, and matches each tile to a patch of the portrait by colour. The result is a print-ready image that reads as one face from across the room, and as a family archive up close.</p>
+    <p class="lede">Gather your family photos, choose a portrait to recreate, and Mosaic matches each patch of the picture to a photo by colour. The result is a print-ready image that reads as one face from across the room, and as a family archive up close.</p>
   </section>
 
-  <section class="demo" aria-labelledby="demo-h">
-    <figure class="frame">
-      <div class="matte">
-        <canvas id="stage" tabindex="0" role="img" aria-label="Interactive demonstration. An abstract picture of a sun over layered hills is rebuilt from small coloured tiles. Use the slider to change how many tiles make up each row; with focus on the picture, arrow keys inspect individual tiles."></canvas>
-      </div>
-      <figcaption class="museum"><i>Study in tiles</i>, procedural demonstration. Generated in your browser from an abstract image and abstract thumbnails; no photographs are used.</figcaption>
-    </figure>
+  <section class="studio" aria-label="Photomosaic studio">
+    <div class="stagecol">
+      <figure class="frame">
+        <div class="matte">
+          <div class="canvas-wrap">
+            <canvas id="previewCanvas" width="960" height="1200" tabindex="0" role="img" aria-label="Photomosaic preview"></canvas>
+            <div id="previewPlaceholder" class="placeholder">
+              <span class="placeholder-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+              <p class="placeholder-text">Add a portrait and some photos, or try the demo.</p>
+            </div>
+          </div>
+        </div>
+        <figcaption class="museum">
+          <span id="previewCaption"><i>Your mosaic</i>, preview.</span>
+          <span id="previewMeta"></span>
+          <span class="stage-actions"><button type="button" id="showTargetBtn" aria-pressed="false" disabled>Show target</button></span>
+        </figcaption>
+        <p id="previewStatus" class="preview-status" aria-live="polite">Add a portrait and some photos to begin.</p>
+      </figure>
+    </div>
 
     <div class="panel">
-      <p class="label">Interactive</p>
-      <h2 id="demo-h">Watch an image resolve.</h2>
-      <div class="ctrl">
-        <div class="row">
-          <label for="density" class="label">Tiles per row</label>
-          <span class="count" id="countOut">24</span>
+      <p class="label">Studio</p>
+      <h2>Make your own.</h2>
+      <p class="hint privacy">Everything happens in this browser tab. Your photos are never uploaded.</p>
+
+      <div class="step">
+        <div class="step-head"><span class="num" aria-hidden="true">1</span><h3>Portrait</h3></div>
+        <div id="targetBox" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop the portrait to recreate">
+          <canvas id="targetThumb" width="96" height="120" aria-hidden="true" hidden></canvas>
+          <div class="dz-copy">
+            <strong id="targetName">Choose the portrait to recreate</strong>
+            <span id="targetMeta">JPEG, PNG or WebP — dropped here or picked below</span>
+          </div>
         </div>
-        <input type="range" id="density" min="8" max="80" value="24" step="1" aria-describedby="live">
-        <p id="live" class="hint" aria-live="polite" aria-atomic="true">24 tiles per row, 600 tiles in all.</p>
+        <input type="file" id="targetInput" accept="image/*" hidden>
+        <div class="btns"><button type="button" id="chooseTargetBtn">Choose portrait</button></div>
       </div>
-      <div class="ctrl">
+
+      <div class="step">
+        <div class="step-head"><span class="num" aria-hidden="true">2</span><h3>Photo library</h3></div>
+        <div id="sourceBox" class="dropzone" tabindex="0" role="button" aria-label="Drop photos, folders or zip files here, or choose photos">
+          <div class="dz-copy">
+            <strong>Drop photos, folders or .zip files here</strong>
+            <span>or choose below — JPEG, PNG, WebP, HEIC, .zip; duplicates removed automatically</span>
+          </div>
+        </div>
+        <input type="file" id="sourceInput" accept="image/*,.zip,application/zip" multiple hidden>
+        <input type="file" id="folderInput" webkitdirectory multiple hidden>
         <div class="btns">
-          <button type="button" id="play" class="primary">Play build</button>
-          <button type="button" id="peek" aria-pressed="false">Show target</button>
+          <button type="button" id="choosePhotosBtn">Choose photos</button>
+          <button type="button" id="chooseFolderBtn">Choose folder</button>
+          <button type="button" id="demoBtn">Try the demo</button>
+          <button type="button" id="clearLibBtn" class="ghost" disabled>Clear photos</button>
+        </div>
+        <div id="prepWrap" class="progress-wrap" hidden>
+          <div class="progress-row"><span id="prepStatus" aria-live="polite"></span><button type="button" id="cancelPrepBtn" class="linkbtn">Cancel</button></div>
+          <progress id="prepProgress" max="100" value="0"></progress>
+        </div>
+        <div id="libraryStats" class="library-stats" hidden></div>
+      </div>
+
+      <div class="step">
+        <div class="step-head"><span class="num" aria-hidden="true">3</span><h3>Tuning</h3></div>
+        <div class="ctrl">
+          <div class="row">
+            <label for="colsRange">Tiles per row</label>
+            <output id="colsOut" for="colsRange">40</output>
+          </div>
+          <input type="range" id="colsRange" min="16" max="72" value="40" step="1">
+          <span id="tilesHint" class="sub">40 × 50 = 2,000 tiles (1.00 cm each at print size)</span>
+        </div>
+        <div class="ctrl">
+          <div class="row">
+            <label for="blendRange">Portrait blend</label>
+            <output id="blendOut" for="blendRange">44%</output>
+          </div>
+          <input type="range" id="blendRange" min="0" max="0.7" value="0.44" step="0.01">
+          <span class="sub">How much of the portrait’s own detail shows through the tiles.</span>
+        </div>
+        <div class="ctrl">
+          <div class="row">
+            <label for="tintRange">Tile tint</label>
+            <output id="tintOut" for="tintRange">45%</output>
+          </div>
+          <input type="range" id="tintRange" min="0" max="0.6" value="0.45" step="0.01">
+          <span class="sub">Gently shifts each tile’s mean colour toward its patch of the portrait.</span>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-grid">
+            <div>
+              <label for="framingSelect">Portrait framing</label>
+              <select id="framingSelect">
+                <option value="center" selected>Centre</option>
+                <option value="top">Top / north</option>
+              </select>
+            </div>
+            <label class="check" for="fairCheck">
+              <input type="checkbox" id="fairCheck" checked>
+              <span>Balance photo folders fairly<small>Gives each folder a balanced share when photos are grouped in subfolders.</small></span>
+            </label>
+          </div>
         </div>
       </div>
-      <div class="ctrl">
-        <p class="label" style="margin:0 0 .6rem">Tile under inspection</p>
-        <dl class="tile" id="info" aria-live="off">
-          <dt>Tile</dt><dd id="iTile">Hover or touch the picture</dd>
-          <dt>Cell</dt><dd id="iCell">—</dd>
-          <dt>Tile colour</dt><dd id="iTc">—</dd>
-          <dt>Target colour</dt><dd id="iGc">—</dd>
-          <dt>Colour gap</dt><dd id="iDe">—</dd>
-        </dl>
+
+      <div class="step">
+        <div class="step-head"><span class="num" aria-hidden="true">4</span><h3>Print render</h3></div>
+        <p class="hint">40 × 50 cm at 300 DPI · 4724 × 5906 px. Best on a desktop browser with the photos loaded; nothing is uploaded.</p>
+        <div class="btns"><button type="button" id="exportBtn" class="primary" disabled>Render print-ready JPEG</button></div>
+        <div id="exportWrap" class="progress-wrap" hidden>
+          <div class="progress-row"><span id="exportStatus" aria-live="polite"></span></div>
+          <progress id="exportProgress" max="100" value="0"></progress>
+        </div>
+        <p id="exportError" class="error" role="alert" hidden></p>
+        <div id="outputs" class="outputs" hidden></div>
       </div>
-      <p class="hint">Each tile here is a tiny drawing with an average colour. The real tool uses your photographs, indexed by a 3 × 3 grid of CIELAB signatures, so a tile can match both the colour and the layout of the patch it fills.</p>
     </div>
   </section>
 
@@ -127,10 +151,10 @@ footer{border-top:1px solid var(--ink);padding:2rem 0 3rem;display:flex;justify-
     <h2 id="how-h">How it’s made</h2>
     <ol class="steps">
       <li><span class="n" aria-hidden="true">1</span><h3>Choose the portrait</h3><p>Pick the target image the mosaic will resolve into. Everything else is chosen to serve it.</p></li>
-      <li><span class="n" aria-hidden="true">2</span><h3>Gather tile photos</h3><p>Pull photos from a Synology Photos library, optionally selecting people with its People recognition, or from a Google Photos album.</p></li>
-      <li><span class="n" aria-hidden="true">3</span><h3>Prepare the tiles</h3><p>Auto-rotate from EXIF, smart-crop with saliency (attention) cropping so faces stay centred, then de-duplicate burst shots and copies that appear in both sources. Each survivor is indexed with a 3 × 3 perceptual CIELAB colour signature.</p></li>
-      <li><span class="n" aria-hidden="true">4</span><h3>Match by colour</h3><p>Each patch of the portrait is paired with the tile whose signature is closest, so the picture emerges from the colours of the library itself.</p></li>
-      <li><span class="n" aria-hidden="true">5</span><h3>Output for print</h3><p>A print-ready JPEG sized for the frame, a fast web preview for checking the result, and a 1:1 close-up to inspect individual tiles.</p></li>
+      <li><span class="n" aria-hidden="true">2</span><h3>Gather tile photos</h3><p>Choose photos or drop a folder — or .zip archives from a Google Photos download. Folders become optional branches so each branch can get a fair share of the mosaic.</p></li>
+      <li><span class="n" aria-hidden="true">3</span><h3>Prepare the tiles</h3><p>Auto-rotate from EXIF, crop each photo to a square tile biased away from chopping off heads, then de-duplicate burst shots and copies using a 64-bit perceptual dHash. Each survivor is indexed with a 3 × 3 CIELAB colour signature.</p></li>
+      <li><span class="n" aria-hidden="true">4</span><h3>Match by colour</h3><p>Each patch of the portrait is paired with the tile whose signature is closest, balancing usage across photos and branches and avoiding clumping the same photo nearby. A subtle portrait blend and tile tint let the face read clearly from afar.</p></li>
+      <li><span class="n" aria-hidden="true">5</span><h3>Output for print</h3><p>A print-ready JPEG sized for the frame, a web preview for checking the result, a 1:1 close-up to inspect individual tiles, and a portrait-blend comparison strip.</p></li>
     </ol>
   </section>
 
@@ -144,11 +168,12 @@ footer{border-top:1px solid var(--ink);padding:2rem 0 3rem;display:flex;justify-
         <tr><th scope="row">Resolution</th><td>300 DPI</td></tr>
         <tr><th scope="row">Pixel dimensions</th><td>4724 × 5906 px</td></tr>
         <tr><th scope="row">Frame</th><td>42.4 × 52.4 × 3 cm</td></tr>
-        <tr><th scope="row">Format</th><td>JPEG</td></tr>
-        <tr><th scope="row">Also produced</th><td>Web preview; 1:1 close-up</td></tr>
+        <tr><th scope="row">Format</th><td>JPEG with 300 DPI density metadata</td></tr>
+        <tr><th scope="row">Also produced</th><td>Web preview; 1:1 close-up; blend comparison strip</td></tr>
+        <tr><th scope="row">Privacy</th><td>All processing happens in your browser; photos never leave your device</td></tr>
       </tbody>
     </table>
-    <p class="note">Mosaic is open source under the MIT licence. Read the code and build notes on <a href="https://github.com/teihoata/photomosaic" rel="noopener">GitHub</a>.</p>
+    <p class="note">Mosaic is open source under the MIT licence. Read the code and build notes on <a href="https://github.com/teihoata/photomosaic" rel="noopener">GitHub</a>. The command-line tool handles optional Synology Photos and Google Photos imports; this browser studio is the same core pipeline, ported to JavaScript.</p>
   </section>
 
   <footer>
@@ -156,205 +181,5 @@ footer{border-top:1px solid var(--ink);padding:2rem 0 3rem;display:flex;justify-
     <span><a href="https://github.com/teihoata/photomosaic" rel="noopener">GitHub</a> · <a href="https://marcusball.nz">marcusball.nz</a></span>
   </footer>
 </div>
-
-<script>
-(function(){
-  "use strict";
-  var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var canvas = document.getElementById("stage"), ctx = canvas.getContext("2d");
-  var slider = document.getElementById("density"), countOut = document.getElementById("countOut");
-  var live = document.getElementById("live"), playBtn = document.getElementById("play"), peekBtn = document.getElementById("peek");
-  var iTile = document.getElementById("iTile"), iCell = document.getElementById("iCell"), iTc = document.getElementById("iTc"), iGc = document.getElementById("iGc"), iDe = document.getElementById("iDe");
-  var ASPECT = 1.25;
-
-  // seeded rng
-  function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-
-  // colour helpers
-  function hsl2rgb(h, s, l){ h = ((h % 360) + 360) % 360 / 360; var a = s * Math.min(l, 1 - l);
-    function f(n){ var k = (n + h * 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }
-    return [f(0) * 255, f(8) * 255, f(4) * 255]; }
-  function lin(c){ c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
-  function rgb2lab(r, g, b){
-    r = lin(r); g = lin(g); b = lin(b);
-    var x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, y = 0.2126 * r + 0.7152 * g + 0.0722 * b, z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
-    function f(t){ return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
-    var fx = f(x), fy = f(y), fz = f(z);
-    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-  }
-  function css(c){ return "rgb(" + (c[0] + .5 | 0) + "," + (c[1] + .5 | 0) + "," + (c[2] + .5 | 0) + ")"; }
-  function hex(c){ return "#" + [0, 1, 2].map(function(i){ return ("0" + Math.max(0, Math.min(255, Math.round(c[i]))).toString(16)).slice(-2); }).join(""); }
-
-  // tile library: each tile is a tiny abstract thumbnail
-  var NT = 1400, tiles = [], R = rng(7);
-  var COVER = [0.35, 0.3, 0.5, 0.25, 0.4];
-  for (var i = 0; i < NT; i++){
-    var h = R() * 360, s = 0.15 + R() * 0.7, l = 0.08 + Math.pow(R(), 0.9) * 0.86;
-    if (i % 9 === 0){ s = R() * 0.08; }           // neutrals
-    var c1 = hsl2rgb(h, s, l);
-    var c2 = hsl2rgb(h + (R() - .5) * 90, Math.min(1, s + R() * .2), Math.max(.04, Math.min(.96, l + (R() - .5) * .45)));
-    var type = i % 5, cv = COVER[type];
-    var avg = [0, 1, 2].map(function(k){ return c1[k] * (1 - cv) + c2[k] * cv; });
-    tiles.push({ c1: css(c1), c2: css(c2), type: type, a: R(), b: R(), avg: avg, lab: rgb2lab(avg[0], avg[1], avg[2]) });
-  }
-  function drawTile(g, t, x, y, s){
-    g.fillStyle = t.c1; g.fillRect(x, y, s, s);
-    g.fillStyle = t.c2;
-    switch (t.type){
-      case 0: g.beginPath(); g.arc(x + s * (.35 + t.a * .3), y + s * (.35 + t.b * .3), s * .3, 0, 6.2832); g.fill(); break;
-      case 1: g.fillRect(x, y + s * .65, s, s * .35); break;
-      case 2: g.fillRect(x, y, s * .5, s); break;
-      case 3: g.beginPath(); g.moveTo(x, y + s); g.lineTo(x + s, y + s); g.lineTo(x + s * (.3 + t.a * .4), y + s * .45); g.fill(); break;
-      default: g.fillRect(x + s * .3, y + s * .3, s * .4, s * .4); g.fillRect(x, y, s * .15, s * .15 + s * t.b * .1);
-    }
-  }
-
-  // procedural target: sun orb over layered hills
-  var TW = 240, TH = 300, tgt = document.createElement("canvas"); tgt.width = TW; tgt.height = TH;
-  (function(){
-    var g = tgt.getContext("2d");
-    var sky = g.createLinearGradient(0, 0, 0, TH * .75);
-    sky.addColorStop(0, "#1c2b57"); sky.addColorStop(.45, "#8a4a78"); sky.addColorStop(.75, "#f08a4b"); sky.addColorStop(1, "#ffd48a");
-    g.fillStyle = sky; g.fillRect(0, 0, TW, TH);
-    var orb = g.createRadialGradient(TW * .62, TH * .42, 4, TW * .62, TH * .42, TW * .46);
-    orb.addColorStop(0, "#fffbe8"); orb.addColorStop(.28, "#ffe08a"); orb.addColorStop(.55, "rgba(255,150,80,.55)"); orb.addColorStop(1, "rgba(255,120,80,0)");
-    g.fillStyle = orb; g.fillRect(0, 0, TW, TH);
-    var cols = ["#6b3a63", "#3f2a5a", "#223a58", "#0f2a33"];
-    for (var k = 0; k < 4; k++){
-      g.fillStyle = cols[k]; g.beginPath(); g.moveTo(0, TH);
-      var base = TH * (.62 + k * .09);
-      for (var x = 0; x <= TW; x += 6) g.lineTo(x, base + Math.sin(x / (38 - k * 6) + k * 2) * (14 - k * 2) + Math.sin(x / 17 + k) * 4);
-      g.lineTo(TW, TH); g.closePath(); g.fill();
-    }
-  })();
-  var tgtPix = tgt.getContext("2d").getImageData(0, 0, TW, TH).data;
-
-  // grid state
-  var cache = {};   // cols -> {cols, rows, goal[], pick[]}
-  function build(cols){
-    if (cache[cols]) return cache[cols];
-    var rows = Math.round(cols * ASPECT), n = cols * rows, goal = new Array(n), pick = new Int32Array(n), uses = new Int32Array(NT);
-    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++){
-      var x0 = Math.floor(c * TW / cols), x1 = Math.max(x0 + 1, Math.floor((c + 1) * TW / cols)), y0 = Math.floor(r * TH / rows), y1 = Math.max(y0 + 1, Math.floor((r + 1) * TH / rows));
-      var sr = 0, sg = 0, sb = 0, m = 0;
-      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++){ var p = (y * TW + x) * 4; sr += tgtPix[p]; sg += tgtPix[p + 1]; sb += tgtPix[p + 2]; m++; }
-      var rgb = [sr / m, sg / m, sb / m]; goal[r * cols + c] = { rgb: rgb, lab: rgb2lab(rgb[0], rgb[1], rgb[2]) };
-    }
-    // visit cells in shuffled order so reuse penalty spreads evenly
-    var order = []; for (var q = 0; q < n; q++) order.push(q);
-    var rr = rng(cols * 31 + 5); for (q = n - 1; q > 0; q--){ var j = rr() * (q + 1) | 0, tmp = order[q]; order[q] = order[j]; order[j] = tmp; }
-    for (var oi = 0; oi < n; oi++){
-      var ci = order[oi], L = goal[ci].lab, best = 1e9, bi = 0;
-      for (var t = 0; t < NT; t++){
-        var tl = tiles[t].lab, dl = tl[0] - L[0], da = tl[1] - L[1], db = tl[2] - L[2];
-        var d = dl * dl + da * da + db * db + uses[t] * uses[t] * 1.5;
-        if (d < best){ best = d; bi = t; }
-      }
-      uses[bi]++; pick[ci] = bi;
-    }
-    var out = { cols: cols, rows: rows, goal: goal, pick: pick };
-    cache[cols] = out; return out;
-  }
-
-  // layout / sizing
-  var W = 0, H = 0, dpr = 1, cur = null, hover = -1, peek = false, anim = null, raf = 0, fly = null;
-  function size(){
-    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    var cw = canvas.clientWidth || 300, ch = Math.round(cw * ASPECT);
-    var pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
-    if (canvas.width !== pw || canvas.height !== ph){ canvas.width = pw; canvas.height = ph; }
-    W = cw; H = ch;
-  }
-  function render(prog){
-    if (!cur) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#efe8da"; ctx.fillRect(0, 0, W, H);
-    if (peek){ ctx.imageSmoothingQuality = "high"; ctx.drawImage(tgt, 0, 0, W, H); return; }
-    var cols = cur.cols, rows = cur.rows, cw = W / cols, ch = H / rows, gap = cw > 14 ? 0.5 : 0;
-    var t;
-    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++){
-      var i = r * cols + c, tile = tiles[cur.pick[i]], x = c * cw, y = r * ch;
-      if (prog != null && fly){
-        var f = fly[i], u = (prog - f.d) / f.l;
-        if (u <= 0) continue;
-        if (u < 1){
-          var e = 1 - Math.pow(1 - u, 3), px = f.sx + (x - f.sx) * e, py = f.sy + (y - f.sy) * e;
-          ctx.save(); ctx.translate(px + cw / 2, py + ch / 2); ctx.rotate(f.rot * (1 - e)); ctx.globalAlpha = Math.min(1, u * 3);
-          drawTile(ctx, tile, -cw / 2, -ch / 2, cw); ctx.restore(); ctx.globalAlpha = 1; continue;
-        }
-      }
-      drawTile(ctx, tile, x, y, cw);
-    }
-    if (hover >= 0 && prog == null){
-      var hc = hover % cols, hr = (hover / cols) | 0;
-      ctx.lineWidth = 2; ctx.strokeStyle = "#fffdf8"; ctx.strokeRect(hc * cw + 1, hr * ch + 1, cw - 2, ch - 2);
-      ctx.lineWidth = 1.5; ctx.strokeStyle = "#a8441f"; ctx.strokeRect(hc * cw + 2.5, hr * ch + 2.5, cw - 5, ch - 5);
-    }
-  }
-  function schedule(){ if (!raf && !anim) raf = requestAnimationFrame(function(){ raf = 0; render(); }); }
-
-  function stopAnim(){ if (anim){ cancelAnimationFrame(anim); anim = null; } fly = null; playBtn.textContent = "Play build"; }
-  function play(){
-    if (RM){ render(); return; }
-    stopAnim();
-    var n = cur.cols * cur.rows, rr = rng(11);
-    fly = []; for (var i = 0; i < n; i++) fly.push({ d: rr() * .55, l: .45 + rr() * .25, sx: rr() * W, sy: H + 40 + rr() * H * .5, rot: (rr() - .5) * 6 });
-    var total = 1.7, t0 = performance.now(); playBtn.textContent = "Stop";
-    (function step(now){
-      var p = (now - t0) / 1000 / total * 1.3;
-      if (p >= 1.3){ stopAnim(); render(); return; }
-      render(p * 1); anim = requestAnimationFrame(step);
-    })(t0);
-  }
-
-  var liveTimer = 0;
-  function setDensity(){
-    var cols = +slider.value; countOut.textContent = cols;
-    stopAnim(); cur = build(cols); hover = -1; clearInfo(); size(); render();
-    clearTimeout(liveTimer);
-    liveTimer = setTimeout(function(){ live.textContent = cols + " tiles per row, " + (cur.cols * cur.rows).toLocaleString("en-NZ") + " tiles in all."; }, 250);
-  }
-  function clearInfo(){ iTile.textContent = "Hover or touch the picture"; iCell.textContent = iTc.textContent = iGc.textContent = iDe.textContent = "—"; }
-  function inspect(i){
-    hover = i; var g = cur.goal[i], tIdx = cur.pick[i], t = tiles[tIdx];
-    var dl = t.lab[0] - g.lab[0], da = t.lab[1] - g.lab[1], db = t.lab[2] - g.lab[2];
-    iTile.textContent = "No. " + (tIdx + 1) + " of " + NT;
-    iCell.textContent = "Column " + (i % cur.cols + 1) + ", row " + (((i / cur.cols) | 0) + 1);
-    iTc.innerHTML = '<span class="sw" style="background:' + css(t.avg) + '"></span>' + hex(t.avg);
-    iGc.innerHTML = '<span class="sw" style="background:' + css(g.rgb) + '"></span>' + hex(g.rgb);
-    iDe.textContent = "ΔE " + Math.sqrt(dl * dl + da * da + db * db).toFixed(1);
-    if (!anim) schedule();
-  }
-  function cellAt(e){
-    var b = canvas.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
-    if (x < 0 || y < 0 || x >= 1 || y >= 1) return -1;
-    return ((y * cur.rows) | 0) * cur.cols + ((x * cur.cols) | 0);
-  }
-  canvas.addEventListener("pointermove", function(e){ if (peek) return; var i = cellAt(e); if (i >= 0 && i !== hover) inspect(i); });
-  canvas.addEventListener("pointerdown", function(e){ if (peek) return; var i = cellAt(e); if (i >= 0) inspect(i); });
-  canvas.addEventListener("pointerleave", function(){ if (hover >= 0){ hover = -1; clearInfo(); schedule(); } });
-  canvas.addEventListener("keydown", function(e){
-    var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || peek) return;
-    e.preventDefault();
-    var c = hover < 0 ? (cur.cols >> 1) : hover % cur.cols, r = hover < 0 ? (cur.rows >> 1) : (hover / cur.cols) | 0;
-    c = Math.max(0, Math.min(cur.cols - 1, c + d[0])); r = Math.max(0, Math.min(cur.rows - 1, r + d[1]));
-    inspect(r * cur.cols + c);
-  });
-  slider.addEventListener("input", setDensity);
-  playBtn.addEventListener("click", function(){ if (anim){ stopAnim(); render(); } else { peek = false; peekBtn.setAttribute("aria-pressed", "false"); play(); } });
-  peekBtn.addEventListener("click", function(){
-    peek = !peek; peekBtn.setAttribute("aria-pressed", peek); peekBtn.textContent = peek ? "Show mosaic" : "Show target";
-    stopAnim(); render();
-  });
-
-  var rzT = 0;
-  function onResize(){ clearTimeout(rzT); rzT = setTimeout(function(){ stopAnim(); size(); render(); }, 60); }
-  if (window.ResizeObserver) new ResizeObserver(onResize).observe(canvas); else window.addEventListener("resize", onResize);
-
-  setDensity();
-  // gentle intro: resolve from blocks into picture
-  if (!RM) setTimeout(play, 350);
-})();
-</script>
 </body>
 </html>
