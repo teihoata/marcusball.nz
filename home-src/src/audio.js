@@ -8,6 +8,7 @@ const VOICES = {
   pearl:   { f: 980,  type: 'sine',     dur: 0.07, drop: 0.95, gain: 0.4 },
   platter: { f: 1900, type: 'sine',     dur: 0.14, drop: 1.0, gain: 0.35, partial: 2.41 },
   sable:   { f: 720,  type: 'triangle', dur: 0.09, drop: 0.86, gain: 0.42 },
+  fuelstride: { f: 610, type: 'triangle', dur: 0.075, drop: 0.82, gain: 0.46, partial: 1.5 },
 };
 
 export function makeAudio() {

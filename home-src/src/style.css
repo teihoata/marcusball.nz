@@ -139,6 +139,7 @@ ul, ol { list-style: none; }
 .proj--pearl::before { background: radial-gradient(circle at 35% 30%, #fff, #f3e9dc 55%, #cdb9a8); border: .16rem solid #d9a938; }
 .proj--platter::before { background: repeating-radial-gradient(circle at 50% 50%, #d7dbe0 0 .16rem, #9ea5ad .16rem .22rem); }
 .proj--sable::before { background: linear-gradient(#171216 0 42%, #ff3e8a 42% 58%, #171216 58%); box-shadow: inset -.5rem -.6rem .9rem rgba(255, 62, 138, .22), .22rem .32rem 0 rgba(70, 12, 2, .55); }
+.proj--fuelstride::before { background: radial-gradient(circle at 42% 38%, #31dfb1 0 24%, #00c48c 38%, #0a0f0d 63%, #1a1430 100%); box-shadow: inset -.5rem -.6rem .9rem rgba(0, 0, 0, .5), .22rem .32rem 0 rgba(70, 12, 2, .55); }
 
 .tag { display: block; text-decoration: none; }
 .tag__no { font: 600 .68rem/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; }

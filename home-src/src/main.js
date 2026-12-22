@@ -13,7 +13,7 @@ export const PROFILE = {
   ],
 };
 
-// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable
+// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride
 export const PROJECTS = [
   { id: 'squiggle', ball: 'clay', name: 'Squiggle3D', url: 'https://squiggle.marcusball.nz',
     blurb: 'Turn a picture or a doodle into a 3D-printable model.', material: 'The plasticine one' },
@@ -32,6 +32,8 @@ export const PROJECTS = [
     blurb: 'Run a Synology NAS\u2019s Download Station and files from your phone. iOS and Android.', material: 'The drive-platter one' },
   { id: 'madefortheday', ball: 'pearl', name: 'Made for the Day', url: 'https://madefortheday.marcusball.nz',
     blurb: 'A luxury wedding-planning studio and curated vendor marketplace. A work in progress.', material: 'The pearl, with a ring on' },
+  { id: 'fuelstride', ball: 'fuelstride', name: 'Fuelstride', url: 'https://github.com/teihoata/fuelstride',
+    blurb: 'Training, meals and grocery shopping for New Zealand, on iOS and Android.', material: 'The ink-black one, with a scalloped badge' },
 ];
 /* ==== CONFIG:END ==== */
 
@@ -50,6 +52,7 @@ const KINDS = {
   platter: { scale: 0.9,  m: 1.9, e: 0.58, ez: 0.34, roll: 80,  drag: 0.28 },
   pearl:   { scale: 0.76, m: 0.8, e: 0.66, ez: 0.5,  roll: 105, drag: 0.36 },
   sable:   { scale: 1.0,  m: 1.5, e: 0.52, ez: 0.34, roll: 120, drag: 0.4 },
+  fuelstride: { scale: 0.98, m: 1.4, e: 0.5, ez: 0.36, roll: 130, drag: 0.4 },
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -361,7 +364,7 @@ function boot() {
         y = y0 + slack + (row ? gap : 0);
       } else {
         const fx = 0.03 + (n > 1 ? i / (n - 1) : 0.5) * 0.9;
-        const fy = [0.25, 0.86, 0.1, 0.74, 0.22, 0.92, 0.2, 0.88][i % 8];
+        const fy = [0.25, 0.86, 0.1, 0.74, 0.22, 0.92, 0.2, 0.88, 0.5][i % 9];
         x = x0 + (x1 - x0) * fx; y = y0 + (y1 - y0) * fy;
       }
       [b.x, b.y] = world.findFree(clamp(x, b.r + 4, W - b.r - 4), clamp(y, b.r + 4, H - b.r - 4), b.r, b);

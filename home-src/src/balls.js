@@ -335,6 +335,57 @@ function sableTexture() {
   return tex(c, true, 8);
 }
 
+/* ---------- 8. ink-black with a scallop badge (Fuelstride) ---------- */
+function fuelstrideTexture() {
+  const W = 1024, H = 512;
+  const [c, ctx] = perPixel(W, H, (x, y, z) => {
+    const n = fbm(x * 2.6 + 4, y * 2.6, z * 2.6, 3);
+    let col = mix(hex(0x070b09), hex(0x101a16), sstep(0.25, 0.75, n));
+    // a faint Dusk-violet glow on the far side, as if the badge were lighting the ink
+    const sheen = sstep(0.55, 0.85, fbm(x * 1.4 + 11, y * 1.4, z * 1.4, 2));
+    col = mix(col, hex(0x1a1430), sheen * 0.35);
+    return col;
+  });
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // energy arcs around the badge: Fuel orange and Dusk violet
+  const arc = (a0, a1, rho, color, width) => {
+    const pts = [];
+    for (let i = 0; i <= 32; i++) {
+      const a = ((a0 + ((a1 - a0) * i) / 32) * Math.PI) / 180;
+      pts.push([Math.cos(a) * rho, Math.sin(a) * rho]);
+    }
+    frontLine(ctx, pts, W, H);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+  };
+  arc(22, 120, 50, '#FF6B2C', 7);
+  arc(202, 300, 50, '#6C4DF4', 6);
+  // The scalloped badge: 12 lobes, the same shape as the app's ScallopShape.
+  const scallop = (cy, R, fill, stroke) => {
+    ctx.beginPath();
+    const steps = 12 * 24;
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * TAU;
+      const rr = R * (1 - 0.24 * (1 - Math.cos(12 * a)) / 2);
+      const [x, y] = front(Math.cos(a) * rr, cy + Math.sin(a) * rr, W, H);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.stroke(); }
+  };
+  scallop(-2.2, 41, 'rgba(0,0,0,.5)');
+  scallop(0, 41, '#00C48C', 'rgba(255,255,255,.2)');
+  // the double-chevron mark, in chalk white
+  const chev = (x0, x1) => {
+    ctx.beginPath();
+    frontLine(ctx, [[x0, 15], [x1, 0], [x0, -15]], W, H);
+    ctx.strokeStyle = '#f7fbf9'; ctx.lineWidth = 10; ctx.stroke();
+  };
+  chev(-16, -2);
+  chev(0, 14);
+  return tex(c, true, 8);
+}
+
 /* ---------- the marble stuck in the A ---------- */
 function marbleTexture() {
   const [c, ctx] = perPixel(256, 128, (x, y, z) => {
@@ -411,6 +462,12 @@ export function buildBall(kind) {
       map: sableTexture(), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.3,
     });
     q0 = euler(0.12, 0.1, 0.06);
+  } else if (kind === 'fuelstride') {
+    geo = sphere();
+    mat = new THREE.MeshPhysicalMaterial({
+      map: fuelstrideTexture(), roughness: 0.24, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.15,
+    });
+    q0 = euler(0.1, 0.12, 0.04);
   } else if (kind === 'pearl') {
     geo = sphere();
     mat = new THREE.MeshPhysicalMaterial({

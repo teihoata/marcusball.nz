@@ -52,8 +52,8 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844, hasTo
       over: null,
     };
   });
-  ok(`${vp.width}: eight balls, all in view`, info.n === 8 && info.inView === 8, JSON.stringify([info.n, info.inView]));
-  ok(`${vp.width}: eight real links`, info.links.length === 8 && info.links.every((h) => /^https:\/\/\w+\.marcusball\.nz$/.test(h)), info.links.join(' '));
+  ok(`${vp.width}: nine balls, all in view`, info.n === 9 && info.inView === 9, JSON.stringify([info.n, info.inView]));
+  ok(`${vp.width}: nine real links`, info.links.length === 9 && info.links.every((h) => /^https:\/\/(\w+\.marcusball\.nz|github\.com\/teihoata\/fuelstride)$/.test(h)), info.links.join(' '));
   if (info.howto) {
     const clear = await page.evaluate((r) => window.__table.balls.every((b) => !(b.x + b.r > r[0] && b.x - b.r < r[2] && b.y + b.r > r[1] && b.y - b.r < r[3])), info.howto);
     ok(`${vp.width}: caption clear of resting balls`, clear);
@@ -176,9 +176,9 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844, hasTo
   const skip = await page.evaluate(() => document.activeElement.className);
   await page.keyboard.press('Tab'); // LinkedIn
   const hrefs = [];
-  for (let i = 0; i < 9; i++) { await page.keyboard.press('Tab'); hrefs.push(await page.evaluate(() => document.activeElement.getAttribute('href'))); }
+  for (let i = 0; i < 10; i++) { await page.keyboard.press('Tab'); hrefs.push(await page.evaluate(() => document.activeElement.getAttribute('href'))); }
   ok('skip link first', skip === 'skip');
-  ok('tab reaches all eight + play link', hrefs.filter((h) => h && h.includes('marcusball.nz')).length === 9, hrefs.join(' '));
+  ok('tab reaches all nine + play link', hrefs.filter((h) => h && (h.includes('marcusball.nz') || h.includes('github.com/teihoata/fuelstride'))).length === 10, hrefs.join(' '));
   await page.focus('[data-id=capybara] .tag');
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(out, 'v-focus.png') });
