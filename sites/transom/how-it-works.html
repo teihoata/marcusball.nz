@@ -708,7 +708,7 @@ Palace steps (manual entry):
       <tr><td>fetchRentReviewHistory</td><td>/v2/RentReviews</td><td>Rent-review context + reminders</td></tr>
      </tbody>
     </table>
-    <p class="note" style="background:rgba(255,255,255,.07);border-color:#34d399;color:#d7f8ec">In this build the scheduled sync worker refreshes Properties and Tenancies; supplier sync from a live Palace account and improved tradie matching are listed under the current limits below.</p>
+    <p class="note" style="background:rgba(255,255,255,.07);border-color:#34d399;color:#d7f8ec">The scheduled sync worker refreshes properties, tenancies and suppliers. It has not been run against a live Palace account yet: see the current limits below.</p>
    </div>
   </div>
  </div>
@@ -745,9 +745,9 @@ Palace steps (manual entry):
     <h3>Not proven / not built yet</h3>
     <ul>
      <li><strong>No real messages or calls:</strong> this trace used sample data, memory storage and absent SMS/email/voice providers. A live Telnyx call, real voicemail, real email delivery and live Azure model/speech are still to be proven.</li>
-     <li><strong>Palace is sample data here:</strong> no live Palace credentials were used. The sync worker currently refreshes Properties and Tenancies; live supplier sync is still to be wired.</li>
-     <li><strong>Tradie side is incomplete:</strong> there is no public tradie application page, no editable tradie directory in the app, and no availability/service-area profile yet.</li>
-     <li><strong>Matching is rule-based today:</strong> routine faults are manually assigned by a property manager from the supplier list. Emergency auto-assignment matches trade words in a supplier’s <em>name</em> against category/description and falls back to the first supplier — it does not yet use real trade, location or after-hours availability.</li>
+     <li><strong>Palace is sample data here:</strong> no live Palace credentials were used. The sync worker is written to refresh properties, tenancies and suppliers from a live account, but it has not run against one yet.</li>
+     <li><strong>The tradie side is new:</strong> tradies can apply on a public page, and staff approve them into an editable directory with their trades, service areas and after-hours cover. Suppliers from Palace join the same list. There is no live availability calendar: a tradie accepts a job and sets a time from a private job link.</li>
+     <li><strong>Matching follows rules, not a trained model:</strong> it ranks tradies by recorded trade, service area and, for emergencies, after-hours cover, and gives its reasons. A property manager still makes the choice for a routine fault. An emergency alert goes to the best match, and if nobody matches Transom says so and does not fall back to the first supplier.</li>
     </ul>
    </div>
   </div>

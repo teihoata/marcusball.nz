@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sable: a case study · Marcus Ball</title>
+<meta name="description" content="A directory for independent adult companions in New Zealand, with identity checks and a safety check-in.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#a8341a">
+<meta name="color-scheme" content="only light">
+<link rel="canonical" href="https://marcusball.nz/work/sable/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Marcus Ball">
+<meta property="og:title" content="Sable: a case study">
+<meta property="og:description" content="A directory for independent adult companions in New Zealand, with identity checks and a safety check-in.">
+<meta property="og:url" content="https://marcusball.nz/work/sable/">
+<meta property="og:locale" content="en_NZ">
+<meta property="og:image" content="https://marcusball.nz/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8341a'/%3E%3Cellipse cx='36' cy='39' rx='19' ry='18' fill='%235e1608'/%3E%3Ccircle cx='31' cy='31' r='19' fill='%23fbf1dc'/%3E%3Ccircle cx='24' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/work-Cy8Vajsv.css">
+<script type="module" src="../../assets/work-status-H8VirueW.js"></script>
+</head>
+<body data-up="../../">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Marcus Ball</a> <span aria-hidden="true">/</span> <a href="../">Case studies</a></nav>
+  <div class="title">
+    <span class="ball ball--sable" aria-hidden="true"></span>
+    <div>
+      <h1>Sable</h1>
+      <p class="lead">A directory for independent adult companions in New Zealand, with identity checks and a safety check-in.</p>
+      <span class="status" data-status="sable" hidden></span>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+<p class="draft">Draft. Nothing links here yet, and the marked notes are still to be answered.</p>
+<article class="sheet">
+<h2 id="the-problem">The problem</h2>
+<p>Sex work has been decriminalised in New Zealand since the Prostitution Reform Act 2003. Independent workers still need somewhere to list, a way to show they are who they say they are, and a way for someone to notice if a booking goes wrong.</p>
+<h2 id="who-it-is-for">Who it is for</h2>
+<p>Independent providers aged 18 and over, and the adults who book them. It is not an agency and does not employ anyone.</p>
+<h2 id="what-was-built">What was built</h2>
+<p>A web app that can be installed to a phone's home screen. It has searchable profiles, a verification queue reviewed by an administrator, booking requests and private messages. Providers can start a timed check-in before a booking. If they do not check back in, the app emails the contacts they chose and flags it to the site's safety team.</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="a-directory-not-a-middleman">A directory, not a middleman</h3>
+<p>Sable takes no commission and does not hold money between a client and a provider. The plan is for income to come from provider listings.</p>
+<p><strong>Trade-off:</strong> it has to be useful enough for providers to pay for later. Paid placement is paused during launch, so for now it earns nothing from ranking.</p>
+<h3 id="warnings-that-do-not-store-the-phone-number">Warnings that do not store the phone number</h3>
+<p>Verified providers can warn each other about a bad experience. The identifier is stored as a keyed hash with a masked hint, and an administrator reviews each report before it is shared.</p>
+<p><strong>Trade-off:</strong> only an exact match is found, after tidying the format. Someone who changes their number will not be recognised.</p>
+<h3 id="say-what-the-check-in-cannot-do">Say what the check-in cannot do</h3>
+<p>Sable emails contacts. It does not send text messages, and the check-in page says so.</p>
+<p><strong>Trade-off:</strong> a contact with only a phone number is not reached automatically. A safety feature that overstated itself would be worse.</p>
+<h2 id="where-it-stands">Where it stands</h2>
+<p>The site is online and described as free during launch. The source is not public.</p>
+<p><mark>TODO(owner): confirm whether real providers are listed yet, or whether this is still a preview.</mark></p>
+<p><mark>TODO(owner): the site's footer says the legal entity name is to be confirmed. Settle that before this page goes public.</mark></p>
+<h2 id="links">Links</h2>
+<ul class="links"><li><a href="https://sable.marcusball.nz">Visit Sable</a></li></ul>
+</article>
+<p class="note" data-status-note hidden>The up and down marks come from a checker on the same NAS as the sites. It cannot report its own outage: if the NAS is off, so is this page.</p>
+</main>
+<footer class="end">
+  <a href="../squiggle/">Next: Squiggle3D &rarr;</a>
+  <a href="../">All case studies</a>
+</footer>
+</body>
+</html>

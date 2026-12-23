@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fuelstride: a case study · Marcus Ball</title>
+<meta name="description" content="Puts training, meals and the grocery shop in one plan, using health data the phone already holds.">
+<meta name="theme-color" content="#a8341a">
+<meta name="color-scheme" content="only light">
+<link rel="canonical" href="https://marcusball.nz/work/fuelstride/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Marcus Ball">
+<meta property="og:title" content="Fuelstride: a case study">
+<meta property="og:description" content="Puts training, meals and the grocery shop in one plan, using health data the phone already holds.">
+<meta property="og:url" content="https://marcusball.nz/work/fuelstride/">
+<meta property="og:locale" content="en_NZ">
+<meta property="og:image" content="https://marcusball.nz/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8341a'/%3E%3Cellipse cx='36' cy='39' rx='19' ry='18' fill='%235e1608'/%3E%3Ccircle cx='31' cy='31' r='19' fill='%23fbf1dc'/%3E%3Ccircle cx='24' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/work-Cy8Vajsv.css">
+<script type="module" src="../../assets/work-status-H8VirueW.js"></script>
+</head>
+<body data-up="../../">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Marcus Ball</a> <span aria-hidden="true">/</span> <a href="../">Case studies</a></nav>
+  <div class="title">
+    <span class="ball ball--fuelstride" aria-hidden="true"></span>
+    <div>
+      <h1>Fuelstride</h1>
+      <p class="lead">Puts training, meals and the grocery shop in one plan, using health data the phone already holds.</p>
+      <span class="status" data-status="fuelstride" hidden></span>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+<article class="sheet">
+<h2 id="the-problem">The problem</h2>
+<p>A training plan, a meal plan and a shopping list affect each other every day, but they tend to live in separate apps. The workout data that should connect them is scattered across a watch maker's app, a ring's app and the phone.</p>
+<h2 id="who-it-is-for">Who it is for</h2>
+<p>People in New Zealand who train and cook for themselves. It uses kilojoules, New Zealand dollars including GST, and nutrition targets published for Australia and New Zealand.</p>
+<h2 id="what-was-built">What was built</h2>
+<p>Two native apps, one in SwiftUI for iOS and one in Jetpack Compose for Android, and a TypeScript server with a Postgres database. The apps read Apple Health or Health Connect. An AI coach on the server drafts training plans, meal plans and grocery lists from that data, once the person has agreed to it being used that way.</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="read-the-phone-s-health-store-first">Read the phone's health store first</h3>
+<p>Apple Health and Health Connect already hold what many watches and rings write. Reading there needs no approval from each manufacturer.</p>
+<p><strong>Trade-off:</strong> the apps see only what those stores hold. Separate cloud connectors are still needed for the rest, and each one has its own terms to obey. Strava's API terms, for example, rule out using its data with AI, so data fetched that way is for display only.</p>
+<h3 id="the-coach-proposes-a-person-accepts">The coach proposes, a person accepts</h3>
+<p>Nothing the coach writes changes an active plan. It creates a proposal, ordinary code checks it first, and the person accepts or rejects it.</p>
+<p><strong>Trade-off:</strong> there is an extra tap every time, and no plan that quietly adjusts itself overnight.</p>
+<h3 id="no-scraping-supermarket-prices">No scraping supermarket prices</h3>
+<p>No New Zealand supermarket offers a price feed, and their terms forbid copying. Fuelstride uses the person's own receipts and entered prices, with Stats NZ national averages as labelled estimates.</p>
+<p><strong>Trade-off:</strong> a new user's grocery total is a rough estimate until they have scanned a few receipts.</p>
+<h2 id="where-it-stands">Where it stands</h2>
+<p>Version 0.2.0. The source is public under the MIT licence and the server is running, but neither app is in an app store yet. The privacy policy and terms are published drafts that a lawyer has not reviewed.</p>
+<h2 id="links">Links</h2>
+<ul class="links"><li><a href="https://github.com/teihoata/fuelstride">Read the source on GitHub</a></li></ul>
+</article>
+<p class="note" data-status-note hidden>The up and down marks come from a checker on the same NAS as the sites. It cannot report its own outage: if the NAS is off, so is this page.</p>
+</main>
+<footer class="end">
+  <a href="../squiggle/">Next: Squiggle3D &rarr;</a>
+  <a href="../">All case studies</a>
+</footer>
+</body>
+</html>

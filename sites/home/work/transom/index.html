@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transom: a case study · Marcus Ball</title>
+<meta name="description" content="Answers the phone, texts and email for a property management office, and hands over to a person at the right moments.">
+<meta name="theme-color" content="#a8341a">
+<meta name="color-scheme" content="only light">
+<link rel="canonical" href="https://marcusball.nz/work/transom/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Marcus Ball">
+<meta property="og:title" content="Transom: a case study">
+<meta property="og:description" content="Answers the phone, texts and email for a property management office, and hands over to a person at the right moments.">
+<meta property="og:url" content="https://marcusball.nz/work/transom/">
+<meta property="og:locale" content="en_NZ">
+<meta property="og:image" content="https://marcusball.nz/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8341a'/%3E%3Cellipse cx='36' cy='39' rx='19' ry='18' fill='%235e1608'/%3E%3Ccircle cx='31' cy='31' r='19' fill='%23fbf1dc'/%3E%3Ccircle cx='24' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/work-Cy8Vajsv.css">
+<script type="module" src="../../assets/work-status-H8VirueW.js"></script>
+</head>
+<body data-up="../../">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Marcus Ball</a> <span aria-hidden="true">/</span> <a href="../">Case studies</a></nav>
+  <div class="title">
+    <span class="ball ball--phone" aria-hidden="true"></span>
+    <div>
+      <h1>Transom</h1>
+      <p class="lead">Answers the phone, texts and email for a property management office, and hands over to a person at the right moments.</p>
+      <span class="status" data-status="transom" hidden></span>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+<article class="sheet">
+<h2 id="the-problem">The problem</h2>
+<p>Property managers are interrupted all day, and people still call after hours. An owner's enquiry can go cold, or a tenant's leak can wait until morning, because nobody picked up.</p>
+<h2 id="who-it-is-for">Who it is for</h2>
+<p>New Zealand residential property management agencies that keep their records in MRI Palace. Their tenants, owners and tradies deal with it too.</p>
+<h2 id="what-was-built">What was built</h2>
+<p>One assistant across phone, text and email, with a dashboard for the office. It replies to enquiries, books appraisals, takes fault reports (including from a QR code at the property) and follows each repair through. Tradies can apply on a public page. Once staff approve them they join the agency's directory, and each job they are given comes with a private link to accept it, set a time or mark it done. A watchdog checks every five minutes that messages and syncs are still working.</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="read-the-record-system-never-write-to-it">Read the record system, never write to it</h3>
+<p>Transom can read from Palace. The code has no method for changing anything there.</p>
+<p><strong>Trade-off:</strong> someone at the agency still types the work order in by hand, from a checklist Transom prepares. That is slower, and it means a mistake by the assistant cannot damage the records.</p>
+<h3 id="fixed-rules-go-before-the-model">Fixed rules go before the model</h3>
+<p>Emergencies and refusals are handled by plain rules before any AI model sees the message. It will not approve an application, a quote or spending, give tenancy-law advice, or state a rent.</p>
+<p><strong>Trade-off:</strong> rules are blunt. They need steady tuning so that a barbecue is not treated as a house fire.</p>
+<h3 id="suggest-a-tradie-and-show-why">Suggest a tradie and show why</h3>
+<p>Suggestions are ranked by recorded trade, service area and, for emergencies, after-hours cover, each with its reasons. It is a set of rules, not a trained model. For routine jobs a property manager makes the choice.</p>
+<p><strong>Trade-off:</strong> sometimes the honest answer is that nobody matches. It says so, and does not fall back to the first name on the list.</p>
+<h2 id="where-it-stands">Where it stands</h2>
+<p>In pilot preparation. A pilot with one New Zealand agency is planned to start in January 2027. The main jobs have been rehearsed from start to finish with sample data. As of the launch review on 08/12/2026, no real text, email, phone call or live Palace connection had been tested. There is no public demo or sign-up, and the source is not public.</p>
+<h2 id="links">Links</h2>
+<ul class="links"><li><a href="https://transom.marcusball.nz">Visit Transom</a></li></ul>
+</article>
+<p class="note" data-status-note hidden>The up and down marks come from a checker on the same NAS as the sites. It cannot report its own outage: if the NAS is off, so is this page.</p>
+</main>
+<footer class="end">
+  <a href="../capybara/">Next: Capybara Sensei &rarr;</a>
+  <a href="../">All case studies</a>
+</footer>
+</body>
+</html>

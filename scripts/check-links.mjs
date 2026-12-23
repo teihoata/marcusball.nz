@@ -4,10 +4,8 @@
 // usage: node scripts/check-links.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { sitesDir, siteNames, hosts, hostOf, tags } from './sites.mjs';
+import { sitesDir, siteNames, hosts, hostOf, tags, pagesOf, gameBuild as SKIP } from './sites.mjs';
 
-// The game build is git-ignored and copied in by hand, so it may not be here.
-const SKIP = path.join(sitesDir, 'capybara', 'play');
 // Served by their own apps through the tunnel, not from sites/.
 const ELSEWHERE = new Set(['sable.marcusball.nz', 'madefortheday.marcusball.nz']);
 
@@ -37,7 +35,7 @@ function check(value, pageUrl) {
 
 let checked = 0, skipped = 0, broken = 0;
 for (const site of siteNames) {
-  for (const page of fs.readdirSync(path.join(sitesDir, site)).filter((f) => f.endsWith('.html')).sort()) {
+  for (const page of pagesOf(site)) {
     const pageUrl = `https://${hostOf(site)}/${page}`;
     for (const { name, attrs } of tags(fs.readFileSync(path.join(sitesDir, site, page), 'utf8'))) {
       for (const attr of ['href', 'src']) {

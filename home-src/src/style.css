@@ -1,15 +1,9 @@
 /* marcusball.nz : felt, chalk, enamel, brass.
    The static page (no JS / no WebGL) and the live table share this sheet;
    `html.live` is set once the 3D scene has drawn its first frame. */
+@import './shared.css';
 
 :root {
-  --felt: #a8341a;
-  --felt-dark: #7d2410;
-  --chalk: #fbf1dc;
-  --ink: #26120c;
-  --brass: #d7b46a;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, "DejaVu Serif", serif;
-  --sans: "Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, "Nimbus Sans", "DejaVu Sans", Arial, sans-serif;
   --gh: min(39vh, 20.5vw);            /* cap height of BALL */
   --pad-x: clamp(18px, 4.2vw, 68px);
   --pad-y: clamp(14px, 3.2vh, 34px);
@@ -131,16 +125,6 @@ ul, ol { list-style: none; }
   background: var(--chalk);
   box-shadow: inset -.5rem -.6rem .9rem rgba(40, 8, 0, .38), .22rem .32rem 0 rgba(70, 12, 2, .55);
 }
-.proj--clay::before { background: radial-gradient(circle at 35% 30%, #5cc0b8, #1c7f8a 60%, #10384f); }
-.proj--phone::before { background: radial-gradient(circle at 35% 30%, #5a4a43, #15100e 60%); }
-.proj--ledger::before { background: repeating-linear-gradient(#e6edd6 0 .3rem, #4f9a78 .3rem .36rem); }
-.proj--yuzu::before { background: radial-gradient(circle at 35% 30%, #ffe680, #f0b90c 62%, #c98a06); }
-.proj--mirror::before { background: conic-gradient(from 20deg, #fff, #9aa0a6, #f4f4f4, #7d848b, #fff, #aab0b6, #fff); }
-.proj--pearl::before { background: radial-gradient(circle at 35% 30%, #fff, #f3e9dc 55%, #cdb9a8); border: .16rem solid #d9a938; }
-.proj--platter::before { background: repeating-radial-gradient(circle at 50% 50%, #d7dbe0 0 .16rem, #9ea5ad .16rem .22rem); }
-.proj--sable::before { background: linear-gradient(#171216 0 42%, #ff3e8a 42% 58%, #171216 58%); box-shadow: inset -.5rem -.6rem .9rem rgba(255, 62, 138, .22), .22rem .32rem 0 rgba(70, 12, 2, .55); }
-.proj--fuelstride::before { background: radial-gradient(circle at 42% 38%, #31dfb1 0 24%, #00c48c 38%, #0a0f0d 63%, #1a1430 100%); box-shadow: inset -.5rem -.6rem .9rem rgba(0, 0, 0, .5), .22rem .32rem 0 rgba(70, 12, 2, .55); }
-
 .tag { display: block; text-decoration: none; }
 .tag__no { font: 600 .68rem/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; }
 .tag__name { font: italic 400 1.75rem/1.1 var(--serif); letter-spacing: -.01em; display: block; margin-top: .12em; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .16em; }
@@ -153,6 +137,7 @@ ul, ol { list-style: none; }
 /* ---------- foot ---------- */
 .foot { padding-top: clamp(1.2rem, 4vh, 2.4rem); font: 600 .68rem/1.6 var(--sans); letter-spacing: .15em; text-transform: uppercase; }
 .howto { max-width: 44ch; margin-bottom: .9em; font-family: var(--serif); font-weight: 400; font-style: italic; font-size: 1.02rem; line-height: 1.4; letter-spacing: 0; text-transform: none; }
+.foot__note { flex-basis: 100%; order: 3; max-width: 62ch; font: 400 .9rem/1.4 var(--serif); letter-spacing: 0; text-transform: none; }
 .foot__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2em 2em; }
 .foot__ctl { display: flex; flex-wrap: wrap; gap: 0 1.5em; margin-left: auto; }
 .ctl {
@@ -222,6 +207,16 @@ ul, ol { list-style: none; }
 .live .tag__no { font-size: .6rem; opacity: .78; letter-spacing: .12em; }
 .live .tag__name { display: inline; margin: 0; font: 700 .7rem/1 var(--sans); letter-spacing: .15em; text-transform: uppercase; text-decoration: none; }
 .live .tag__desc, .live .tag__kind, .live .tag__go, .live .tag__extra { display: none; }
+/* one line only: the note takes the colophon's place, so the footer never grows into the balls */
+.live .foot__note { flex-basis: auto; order: 0; max-width: none; }
+.live .foot__note:not([hidden]) + .colophon { display: none; }
+@media (max-width: 1099px) { .live .foot__note, .live .foot__note:not([hidden]) { display: none; } .live .foot__note:not([hidden]) + .colophon { display: block; } }
+/* on a closed label the status is only a dot pinned to its corner; the words are still read out */
+.live .tag { position: relative; }
+.live .status { position: absolute; right: -5px; top: -5px; margin: 0; gap: 0; }
+.live .status__txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.live .proj.is-open .status { position: static; gap: .55em; margin-top: .6em; }
+.live .proj.is-open .status__txt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 .live .proj.is-open { z-index: 3; } /* an open label lifts above the canvas so nothing rolls over the words */
 .live .proj.is-open .tag { white-space: normal; width: 15.5rem; text-align: left; padding: .75em .9em .7em; transform: none; box-shadow: 3px 5px 0 rgba(40, 6, 0, .45); }
 .live .proj.is-open .tag__desc { display: block; font: 400 .95rem/1.36 var(--serif); margin-top: .5em; max-width: none; }
@@ -304,10 +299,11 @@ ul, ol { list-style: none; }
   .about__tag { font-size: .58rem; letter-spacing: .16em; padding-bottom: .5em; margin-bottom: .5em; }
   .about__links { font-size: .6rem; margin-top: .15em; }
   .about__links a { padding: .5em 0; }
-  .colophon { display: none; }
+  .colophon, .live .foot__note, .live .foot__note:not([hidden]) + .colophon { display: none; }
   .live .tag__no { display: none; }
   .live .tag__name { display: block; font-size: .5rem; line-height: 1.25; letter-spacing: .05em; }
   .live .tag { max-width: 92px; padding: .4em .45em .38em; white-space: normal; transform: none; }
+  .live .proj.is-open .tag { max-width: none; }
   .live .proj.is-open .tag__name { font-size: .7rem; letter-spacing: .14em; }
   .live .stop__note { bottom: calc(100% + 1.9rem); font-size: .9rem; }
   .live .stop__note::after { width: 1.2rem; height: 1.5rem; top: calc(100% + .15rem); }
@@ -336,8 +332,8 @@ ul, ol { list-style: none; }
   .about__tag { font-size: .56rem; padding-bottom: .4em; margin-bottom: .4em; }
   .about__links { font-size: .58rem; margin-top: .2em; }
   .name__last { grid-column: 2; grid-row: 1 / 3; align-self: start; padding: .7rem 1rem 0 0; }
-  .colophon { display: none; }
-  .live .howto { display: none !important; }
+  .colophon, .live .foot__note:not([hidden]) + .colophon { display: none; }
+  .live .howto, .live .foot__note { display: none !important; }
   .live .say { min-height: 0; margin-bottom: 0; }
   .live .stop__note { display: none; }
   .live .tag__no { display: none; }

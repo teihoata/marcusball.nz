@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/clean.mjs && vite build",
+    "test": "node --test test/*.test.mjs",
     "shots": "node scripts/shot.mjs"
   },
   "dependencies": {
