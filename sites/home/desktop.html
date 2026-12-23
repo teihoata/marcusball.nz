@@ -83,6 +83,7 @@ ul.bin li{padding:3px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<noscript><style>#boot,#bar{display:none}html,body{height:auto;overflow:auto}#desktop{position:static;display:block}.bevel .body{max-height:none}</style></noscript>
 </head>
 <body>
 
@@ -101,7 +102,7 @@ ul.bin li{padding:3px 0}
 
 <main id="desktop" aria-label="Desktop">
  <noscript><div class="win open bevel" style="position:static;margin:8px"><div class="body"><h1>marcusball.nz</h1><p>Marcus's playground. Enable JavaScript for the desktop, or follow the links:</p><ul>
- <li><a href="https://squiggle.marcusball.nz">Squiggle3D</a></li><li><a href="https://transom.marcusball.nz">Transom</a></li><li><a href="https://dropagent.marcusball.nz">DropAgent</a></li><li><a href="https://capybara.marcusball.nz">Capybara Sensei</a></li><li><a href="https://mosaic.marcusball.nz">Photomosaic</a></li></ul></div></div></noscript>
+ <li><a href="https://squiggle.marcusball.nz">Squiggle3D</a></li><li><a href="https://transom.marcusball.nz">Transom</a></li><li><a href="https://dropagent.marcusball.nz">DropAgent</a></li><li><a href="https://capybara.marcusball.nz">Capybara Sensei</a></li><li><a href="https://sable.marcusball.nz">Sable</a></li><li><a href="https://mosaic.marcusball.nz">Photomosaic</a></li><li><a href="https://synoget.marcusball.nz">SynoGet</a></li><li><a href="https://madefortheday.marcusball.nz">Made for the Day</a></li><li><a href="https://github.com/teihoata/fuelstride">Fuelstride</a></li></ul></div></div></noscript>
 </main>
 
 <div id="menu" class="bevel" role="menu" aria-label="Start menu"><div class="side"><b>Marcus95</b></div><ul id="menulist"></ul></div>
@@ -125,7 +126,11 @@ var projects=[
  {id:"transom",name:"Transom",ico:"📞",d:"AI phone, text and email assistant for NZ property managers.",u:"https://transom.marcusball.nz"},
  {id:"dropagent",name:"DropAgent",ico:"🧾",d:"Invoices and timesheets into verified registers.",u:"https://dropagent.marcusball.nz"},
  {id:"capybara",name:"Capybara Sensei",ico:"🦫",d:"A learning game for Kiwi kids.",u:"https://capybara.marcusball.nz"},
- {id:"mosaic",name:"Photomosaic",ico:"🖼️",d:"Print-ready mosaics from photo libraries.",u:"https://mosaic.marcusball.nz"}
+ {id:"sable",name:"Sable",ico:"🎱",d:"A verified, safety-first directory and check-in tool for independent companionship in Aotearoa.",u:"https://sable.marcusball.nz"},
+ {id:"mosaic",name:"Photomosaic",ico:"🖼️",d:"Print-ready mosaics from photo libraries.",u:"https://mosaic.marcusball.nz"},
+ {id:"synoget",name:"SynoGet",ico:"💾",d:"Run a Synology NAS’s Download Station and files from your phone. iOS and Android.",u:"https://synoget.marcusball.nz"},
+ {id:"madefortheday",name:"Made for the Day",ico:"💍",d:"A luxury wedding-planning studio and curated vendor marketplace. A work in progress.",u:"https://madefortheday.marcusball.nz"},
+ {id:"fuelstride",name:"Fuelstride",ico:"👟",d:"Training, meals and grocery shopping for New Zealand, on iOS and Android.",u:"https://github.com/teihoata/fuelstride"}
 ];
 var wins={},order=[],z=10,activeId=null,cascade=0;
 
@@ -267,7 +272,7 @@ addIcon("welcome","Welcome","👋");
 // ---- Recycle Bin
 (function(){
  var b=el("div","",
-  '<div class="panel sunk"><ul class="bin"><li>📄 final_final_v7_REAL.doc</li><li>📄 todo_someday.txt</li><li>🗂️ ideas_that_seemed_good_at_2am</li><li>📄 working_prototype_(it_was_not).zip</li><li>📄 side_project_number_six.txt</li></ul></div>'+
+  '<div class="panel sunk"><ul class="bin"><li>📄 final_final_v7_REAL.doc</li><li>📄 todo_someday.txt</li><li>🗂️ ideas_that_seemed_good_at_2am</li><li>📄 working_prototype_(it_was_not).zip</li><li>📄 side_project_number_ten.txt</li></ul></div>'+
   '<div class="row"><button class="btn" type="button" id="emptybin">Empty Recycle Bin</button></div><p id="binmsg" style="margin:8px 0 0" aria-live="polite"></p>');
  makeWin("bin","Recycle Bin","🗑️",b,340);addIcon("bin","Recycle Bin","🗑️");
  b.querySelector("#emptybin").addEventListener("click",function(){
@@ -302,6 +307,13 @@ document.addEventListener("keydown",function(e){
  if(menu.classList.contains("open")){closeMenu();startBtn.focus();return}
  if(activeId)closeWin(activeId);
 });
+
+// ---- Icons can fill more than one column: open the windows clear of them
+(function(){
+ if(mobile())return;
+ var edge=0;[].forEach.call(document.querySelectorAll(".icon"),function(i){edge=Math.max(edge,i.getBoundingClientRect().right)});
+ for(var k in wins){var w=wins[k].win,x=parseFloat(w.style.left)+Math.max(0,edge+10-110);w.style.left=Math.min(x,Math.max(0,innerWidth-parseFloat(w.style.width)-10))+"px"}
+})();
 
 // ---- Clock
 function tick(){var d=new Date();$("#clock").textContent=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
