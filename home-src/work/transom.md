@@ -3,11 +3,11 @@ summary: Answers the phone, texts and email for a property management office, an
 ---
 ## The problem
 
-Property managers are interrupted all day, and the calls that matter most tend to arrive after hours. An owner's enquiry goes cold, or a tenant's leak waits until morning because nobody picked up.
+Property managers are interrupted all day, and people still call after hours. An owner's enquiry can go cold, or a tenant's leak can wait until morning, because nobody picked up.
 
 ## Who it is for
 
-New Zealand residential property management agencies that keep their records in MRI Palace. Their tenants, owners and tradies use it too, mostly without needing to know its name.
+New Zealand residential property management agencies that keep their records in MRI Palace. Their tenants, owners and tradies deal with it too.
 
 ## What was built
 

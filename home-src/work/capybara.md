@@ -3,7 +3,7 @@ summary: A learning game for six and seven year olds with no ads, no accounts an
 ---
 ## The problem
 
-Many learning games for young children come with ads, accounts or a score that says "wrong". Few are built around what a New Zealand classroom teaches, or treat te reo Māori as part of the day and not an extra.
+Learning games for young children can come with ads, accounts or a screen that says you lost. This one had to do without all three, follow what a New Zealand classroom teaches, and use te reo Māori as part of the day and not as an extra.
 
 ## Who it is for
 
