@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squiggle3D: a case study · Marcus Ball</title>
+<meta name="description" content="Turns a doodle or a photo into a solid that a 3D printer will accept, without sending the picture anywhere.">
+<meta name="theme-color" content="#a8341a">
+<meta name="color-scheme" content="only light">
+<link rel="canonical" href="https://marcusball.nz/work/squiggle/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Marcus Ball">
+<meta property="og:title" content="Squiggle3D: a case study">
+<meta property="og:description" content="Turns a doodle or a photo into a solid that a 3D printer will accept, without sending the picture anywhere.">
+<meta property="og:url" content="https://marcusball.nz/work/squiggle/">
+<meta property="og:locale" content="en_NZ">
+<meta property="og:image" content="https://marcusball.nz/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8341a'/%3E%3Cellipse cx='36' cy='39' rx='19' ry='18' fill='%235e1608'/%3E%3Ccircle cx='31' cy='31' r='19' fill='%23fbf1dc'/%3E%3Ccircle cx='24' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/work-BBxtiSBf.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Marcus Ball</a> <span aria-hidden="true">/</span> <a href="../">Case studies</a></nav>
+  <div class="title">
+    <span class="ball ball--clay" aria-hidden="true"></span>
+    <div>
+      <h1>Squiggle3D</h1>
+      <p class="lead">Turns a doodle or a photo into a solid that a 3D printer will accept, without sending the picture anywhere.</p>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+<article class="sheet">
+<h2 id="the-problem">The problem</h2>
+<p>A drawing is flat and a printer needs a closed solid. Getting from one to the other usually means learning a modelling program, or uploading a child's picture to somebody else's server and paying per model.</p>
+<h2 id="who-it-is-for">Who it is for</h2>
+<p>Anyone with a 3D printer and a picture: a kid's drawing, a sticker, a logo, a pet. No modelling experience is assumed.</p>
+<h2 id="what-was-built">What was built</h2>
+<p>A web page and a command-line tool that share one pipeline. They separate the subject from its background, trace the outline, build a mesh and check it, then save an STL, 3MF or OBJ file.</p>
+<div class="scroll" role="region" aria-label="Table" tabindex="0"><table><thead><tr><th scope="col">Style</th><th scope="col">What comes out</th></tr></thead><tbody><tr><td>Figurine</td><td>A puffy, flat-backed toy standing on a plinth</td></tr><tr><td>Flat cutout</td><td>A sign, stencil or keychain outline</td></tr><tr><td>Relief plaque</td><td>The picture's shading as a shallow carving</td></tr><tr><td>Lithophane</td><td>A curved panel that shows the picture when lit from behind</td></tr></tbody></table></div>
+<p>A second route, the toy maker, redraws the subject and builds a full-round figure. It needs a separate local service and a desktop graphics card.</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="a-puffed-outline-not-a-sculpture">A puffed outline, not a sculpture</h3>
+<p>The everyday styles inflate a silhouette. They do not guess what the back of a dinosaur looks like, so the work is quick enough to run in a browser tab and the result is predictable to print.</p>
+<p><strong>Trade-off:</strong> the back is flat. Anyone hoping for a fully sculpted character from these styles will be disappointed.</p>
+<h3 id="the-heavy-models-stay-at-home">The heavy models stay at home</h3>
+<p>The toy maker runs on the owner's own machines. Some of the models it relies on carry licences that limit how they may be used, and it needs a graphics card a web page cannot assume.</p>
+<p><strong>Trade-off:</strong> the public page cannot offer it. It says the toy service is offline and falls back to the browser styles.</p>
+<h3 id="check-the-mesh-before-offering-the-file">Check the mesh before offering the file</h3>
+<p>Every model gets a print report: is it watertight, does it fit the bed, is anything floating, how much filament will it take.</p>
+<p><strong>Trade-off:</strong> a clean report is a statement about geometry. It is not proof that a particular printer will get through the job.</p>
+<h2 id="where-it-stands">Where it stands</h2>
+<p>The browser styles work on the live site today. The toy maker works only where its local service is running, so on the public page that button leads to an &quot;offline&quot; message. The source is not public.</p>
+<h2 id="links">Links</h2>
+<ul class="links"><li><a href="https://squiggle.marcusball.nz">Visit Squiggle3D</a></li></ul>
+</article>
+</main>
+<footer class="end">
+  <a href="../transom/">Next: Transom &rarr;</a>
+  <a href="../">All case studies</a>
+</footer>
+</body>
+</html>

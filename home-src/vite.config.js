@@ -3,9 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glyphSVG } from './src/glyphs.js';
+import { esc } from './build/markdown.js';
+import { buildWork } from './build/work.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Reads the CONFIG block at the top of src/main.js so the same copy is baked
 // into the static HTML (which is what shows with no JS / no WebGL).
@@ -46,6 +47,7 @@ function staticContent() {
         `<span class="tag__kind">${esc(p.material)}</span>` +
         `<span class="tag__go" aria-hidden="true">Visit &rarr;</span></a>` +
         (p.extra ? `<a class="tag__extra" href="${esc(p.extra.url)}">${esc(p.extra.label)} &rarr;</a>` : '') +
+        (p.draft === false ? `<a class="tag__extra tag__study" href="work/${esc(p.id)}/">Read the case study<span class="sr"> on ${esc(p.name)}</span> &rarr;</a>` : '') +
         `</li>`).join('\n      ');
       const desc = `${PROFILE.name}${PROFILE.location ? ', ' + PROFILE.location : ''}. ${PROFILE.bio || PROFILE.tagline || ''} ` +
         `Projects: ${PROJECTS.map((p) => p.name).join(', ')}.`;
@@ -58,12 +60,42 @@ function staticContent() {
   };
 }
 
+// The case studies: plain pages rendered from work/*.md, sharing one hashed stylesheet.
+function caseStudies() {
+  const build = (assets) => {
+    const { PROFILE, PROJECTS } = loadConfig();
+    return buildWork({ dir: path.join(here, 'work'), profile: PROFILE, projects: PROJECTS, assets });
+  };
+  return {
+    name: 'case-studies',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = req.url.split('?')[0];
+        if (!/^\/(work\/|sitemap\.xml$)/.test(url)) return next();
+        try {
+          const html = build(() => '<link rel="stylesheet" href="/src/work.css">')[url.slice(1).replace(/\/$/, '/index.html')];
+          if (!html) return next();
+          res.setHeader('content-type', url.endsWith('.xml') ? 'application/xml' : 'text/html');
+          res.end(html);
+        } catch (e) { next(e); }
+      });
+    },
+    generateBundle(_, bundle) {
+      const css = Object.values(bundle).find((f) => f.type === 'asset' && /^assets\/work-[^/]*\.css$/.test(f.fileName));
+      if (!css) this.error('The case studies stylesheet is missing from the bundle');
+      const files = build((up) => `<link rel="stylesheet" href="${up}${css.fileName}">`);
+      for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: 'asset', fileName, source });
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [staticContent()],
+  plugins: [staticContent(), caseStudies()],
   build: {
+    rollupOptions: { input: { index: path.join(here, 'index.html'), work: path.join(here, 'src/work.css') } },
     outDir: '../sites/home',
-    emptyOutDir: false, // sites/home/desktop.html must survive; scripts/clean.mjs clears assets/ only
+    emptyOutDir: false, // sites/home/desktop.html must survive; scripts/clean.mjs clears assets/ and work/ only
     assetsDir: 'assets',
     target: 'es2019',
     chunkSizeWarningLimit: 900,

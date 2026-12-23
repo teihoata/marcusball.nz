@@ -13,27 +13,39 @@ export const PROFILE = {
   ],
 };
 
+// Every project has a case study in work/<id>.md, built to /work/<id>/. While its `draft` is true the
+// page is built but nothing links to it. The build refuses to publish one that still has a
+// TODO(owner) note in it. `repo` is for public source only.
 // ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride
 export const PROJECTS = [
   { id: 'squiggle', ball: 'clay', name: 'Squiggle3D', url: 'https://squiggle.marcusball.nz',
-    blurb: 'Turn a picture or a doodle into a 3D-printable model.', material: 'The plasticine one' },
+    blurb: 'Turn a picture or a doodle into a 3D-printable model.', material: 'The plasticine one',
+    draft: false },
   { id: 'transom', ball: 'phone', name: 'Transom', url: 'https://transom.marcusball.nz',
-    blurb: 'An AI phone, text and email assistant for NZ property managers.', material: 'The Bakelite one. It rings.' },
+    blurb: 'An AI phone, text and email assistant for NZ property managers.', material: 'The Bakelite one. It rings.',
+    draft: false },
   { id: 'dropagent', ball: 'ledger', name: 'DropAgent', url: 'https://dropagent.marcusball.nz',
-    blurb: 'Drop in invoices and timesheets; get verified registers back.', material: 'The ledger-paper one' },
+    blurb: 'Drop in invoices and timesheets; get verified registers back.', material: 'The ledger-paper one',
+    draft: true },
   { id: 'capybara', ball: 'yuzu', name: 'Capybara Sensei', url: 'https://capybara.marcusball.nz',
     blurb: 'A learning game for Kiwi kids. Sensei balances a yuzu on his head; this is the yuzu.', material: 'The yuzu',
-    extra: { label: 'Play it in the browser', url: 'https://capybara.marcusball.nz/play/' } },
+    extra: { label: 'Play it in the browser', url: 'https://capybara.marcusball.nz/play/' },
+    draft: false },
   { id: 'sable', ball: 'sable', name: 'Sable', url: 'https://sable.marcusball.nz',
-    blurb: 'A verified, safety-first directory and check-in tool for independent companionship in Aotearoa.', material: 'The lacquered one, with a pink stripe' },
+    blurb: 'A verified, safety-first directory and check-in tool for independent companionship in Aotearoa.', material: 'The lacquered one, with a pink stripe',
+    draft: true },
   { id: 'mosaic', ball: 'mirror', name: 'Photomosaic', url: 'https://mosaic.marcusball.nz',
-    blurb: 'Print-ready mosaics, built from your own photo library.', material: 'The mirror-tile one' },
+    blurb: 'Print-ready mosaics, built from your own photo library.', material: 'The mirror-tile one',
+    repo: 'https://github.com/teihoata/photomosaic', draft: false },
   { id: 'synoget', ball: 'platter', name: 'SynoGet', url: 'https://synoget.marcusball.nz',
-    blurb: 'Run a Synology NAS\u2019s Download Station and files from your phone. iOS and Android.', material: 'The drive-platter one' },
+    blurb: 'Run a Synology NAS\u2019s Download Station and files from your phone. iOS and Android.', material: 'The drive-platter one',
+    draft: false },
   { id: 'madefortheday', ball: 'pearl', name: 'Made for the Day', url: 'https://madefortheday.marcusball.nz',
-    blurb: 'A luxury wedding-planning studio and curated vendor marketplace. A work in progress.', material: 'The pearl, with a ring on' },
+    blurb: 'A luxury wedding-planning studio and curated vendor marketplace. A work in progress.', material: 'The pearl, with a ring on',
+    draft: true },
   { id: 'fuelstride', ball: 'fuelstride', name: 'Fuelstride', url: 'https://github.com/teihoata/fuelstride',
-    blurb: 'Training, meals and grocery shopping for New Zealand, on iOS and Android.', material: 'The ink-black one, with a scalloped badge' },
+    blurb: 'Training, meals and grocery shopping for New Zealand, on iOS and Android.', material: 'The ink-black one, with a scalloped badge',
+    repo: 'https://github.com/teihoata/fuelstride', draft: false },
 ];
 /* ==== CONFIG:END ==== */
 

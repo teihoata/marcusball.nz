@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SynoGet: a case study · Marcus Ball</title>
+<meta name="description" content="Native iOS and Android apps for running a Synology NAS's downloads and files from a phone.">
+<meta name="theme-color" content="#a8341a">
+<meta name="color-scheme" content="only light">
+<link rel="canonical" href="https://marcusball.nz/work/synoget/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Marcus Ball">
+<meta property="og:title" content="SynoGet: a case study">
+<meta property="og:description" content="Native iOS and Android apps for running a Synology NAS's downloads and files from a phone.">
+<meta property="og:url" content="https://marcusball.nz/work/synoget/">
+<meta property="og:locale" content="en_NZ">
+<meta property="og:image" content="https://marcusball.nz/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23a8341a'/%3E%3Cellipse cx='36' cy='39' rx='19' ry='18' fill='%235e1608'/%3E%3Ccircle cx='31' cy='31' r='19' fill='%23fbf1dc'/%3E%3Ccircle cx='24' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../assets/work-BBxtiSBf.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Marcus Ball</a> <span aria-hidden="true">/</span> <a href="../">Case studies</a></nav>
+  <div class="title">
+    <span class="ball ball--platter" aria-hidden="true"></span>
+    <div>
+      <h1>SynoGet</h1>
+      <p class="lead">Native iOS and Android apps for running a Synology NAS's downloads and files from a phone.</p>
+    </div>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+<article class="sheet">
+<h2 id="the-problem">The problem</h2>
+<p>A Synology NAS can download, store and stream, but its controls are designed for a desktop browser. On a phone, away from home, starting a download or playing a file should take a few taps.</p>
+<h2 id="who-it-is-for">Who it is for</h2>
+<p>People who already own a Synology NAS and use its Download Station and File Station.</p>
+<h2 id="what-was-built">What was built</h2>
+<p>Two apps, SwiftUI on iOS and Jetpack Compose on Android. Both manage downloads, browse and edit files, and play video and audio straight from the NAS. They connect over the home network or through Synology's QuickConnect, trying direct routes first and falling back to its relay.</p>
+<h2 id="decisions">Decisions</h2>
+<h3 id="two-native-apps-that-share-no-code">Two native apps that share no code</h3>
+<p>Progress shows up where each platform expects it: a Live Activity on iOS, a home-screen widget on Android.</p>
+<p><strong>Trade-off:</strong> every feature is built twice, and the two drift. Offline downloads and smart-folder rules are on iOS only. The project page lists the differences instead of hiding them.</p>
+<h3 id="a-tiny-local-server-inside-the-ios-app">A tiny local server inside the iOS app</h3>
+<p>Apple's video player cannot send the NAS's sign-in cookie, and the NAS's download addresses have no file extension for it to recognise. The app runs a small proxy on the phone itself that supplies both.</p>
+<p><strong>Trade-off:</strong> it is one more moving part between the player and the file. The Android player can be pointed straight at the NAS, so that app does without.</p>
+<h3 id="self-signed-certificates-but-only-at-home">Self-signed certificates, but only at home</h3>
+<p>Many home NAS boxes use a certificate no authority has signed. The iOS app can accept one, but only if the person turns that on and the address is on the local network.</p>
+<p><strong>Trade-off:</strong> someone who has put a self-signed NAS on a public address cannot connect, even with the setting on. That is the case where accepting it would be least safe.</p>
+<h2 id="where-it-stands">Where it stands</h2>
+<p>Pre-1.0 alpha. The iOS build is unsigned, so it has to be re-signed and sideloaded, and Android is a debug build. There is no store listing or public download, and the source is not public. SynoGet is independent and is not affiliated with Synology.</p>
+<h2 id="links">Links</h2>
+<ul class="links"><li><a href="https://synoget.marcusball.nz">Visit SynoGet</a></li></ul>
+</article>
+</main>
+<footer class="end">
+  <a href="../fuelstride/">Next: Fuelstride &rarr;</a>
+  <a href="../">All case studies</a>
+</footer>
+</body>
+</html>

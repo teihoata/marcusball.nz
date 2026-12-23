@@ -19,6 +19,14 @@ export const siteNames = fs.readdirSync(sitesDir, { withFileTypes: true })
 // The folder's own host: the first one listed for it (so marcusball.nz, not www).
 export const hostOf = (site) => [...hosts].find(([, dir]) => dir === site)?.[0];
 
+// The game build is git-ignored and copied in by hand, so it may not be here.
+export const gameBuild = path.join(sitesDir, 'capybara', 'play');
+
+// Every .html file a site serves, as paths inside its folder: 'index.html', 'work/sable/index.html'.
+export const pagesOf = (site) => fs.readdirSync(path.join(sitesDir, site), { recursive: true, withFileTypes: true })
+  .filter((f) => f.isFile() && f.name.endsWith('.html') && !(f.parentPath + path.sep).startsWith(gameBuild + path.sep))
+  .map((f) => path.relative(path.join(sitesDir, site), path.join(f.parentPath, f.name)).split(path.sep).join('/')).sort();
+
 const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#39': "'" };
 const decode = (s) => s.replace(/&(amp|lt|gt|quot|apos|#39);/g, (_, e) => entities[e]);
 

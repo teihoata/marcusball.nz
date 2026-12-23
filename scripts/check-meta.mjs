@@ -1,9 +1,9 @@
-// Fails when a site's page would share as a bare link: a missing tag, a wrong URL,
+// Fails when a site's front page, or one of its pages in a folder such as /work/, would share as a bare link: a missing tag, a wrong URL,
 // or a share picture that is missing or not 1200x630.
 // usage: node scripts/check-meta.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { sitesDir, siteNames, hostOf, tags } from './sites.mjs';
+import { sitesDir, siteNames, hostOf, tags, pagesOf } from './sites.mjs';
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -22,12 +22,12 @@ function imageSize(file) {
   return null;
 }
 
-function check(site) {
+function check(site, page) {
   const host = hostOf(site);
   if (!host) return ['has no host in nginx.conf'];
-  const index = path.join(sitesDir, site, 'index.html');
-  if (!fs.existsSync(index)) return ['has no index.html'];
-  const html = fs.readFileSync(index, 'utf8');
+  const file = path.join(sitesDir, site, page);
+  if (!fs.existsSync(file)) return ['has no index.html'];
+  const html = fs.readFileSync(file, 'utf8');
   const all = tags(html);
   const meta = (key) => all.find((t) => t.name === 'meta' && (t.attrs.property ?? t.attrs.name) === key)?.attrs.content?.trim();
   const link = (rel) => all.find((t) => t.name === 'link' && t.attrs.rel?.split(/\s+/).includes(rel))?.attrs.href?.trim();
@@ -38,10 +38,11 @@ function check(site) {
   };
 
   const home = `https://${host}/`;
+  const own = home + page.replace(/index\.html$/, '');
   need('<title>', html.match(/<title>([^<]*)<\/title>/)?.[1].trim());
   for (const key of ['description', 'og:title', 'og:description', 'og:type']) need(key, meta(key));
-  need('og:url', meta('og:url'), home);
-  need('canonical', link('canonical'), home);
+  need('og:url', meta('og:url'), own);
+  need('canonical', link('canonical'), own);
   need('twitter:card', meta('twitter:card'), 'summary_large_image');
   need('icon', link('icon'));
 
@@ -61,12 +62,15 @@ function check(site) {
   return problems;
 }
 
-let failed = 0;
+let failed = 0, checked = 0;
 for (const site of siteNames) {
-  const problems = check(site);
-  if (problems.length) failed++;
-  console.log(`${problems.length ? 'FAIL' : 'ok  '} ${site}`);
-  for (const p of problems) console.log(`       ${p}`);
+  for (const page of ['index.html', ...pagesOf(site).filter((p) => p.endsWith('/index.html'))]) {
+    const problems = check(site, page);
+    checked++;
+    if (problems.length) failed++;
+    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${site}${page === 'index.html' ? '' : '/' + page.replace(/index\.html$/, '')}`);
+    for (const p of problems) console.log(`       ${p}`);
+  }
 }
-console.log(failed ? `\n${failed} of ${siteNames.length} sites have problems` : `\nAll ${siteNames.length} sites have a full share card`);
+console.log(failed ? `\n${failed} of ${checked} pages have problems` : `\nAll ${checked} pages have a full share card`);
 process.exit(failed ? 1 : 0);
