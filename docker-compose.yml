@@ -7,6 +7,24 @@ services:
       - ./sites:/srv:ro
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - /volume1/docker/madefortheday/uploads:/mftd-uploads/uploads:ro
+      - status:/status:ro
+
+  # asks each project's public address whether it is up, every 5 minutes, and writes status.json for web
+  checker:
+    image: node:22-alpine
+    container_name: pom-checker
+    restart: unless-stopped
+    init: true
+    command: node /app/check.mjs
+    environment:
+      - EVERY_SECONDS=300
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    volumes:
+      - ./checker:/app:ro
+      - status:/status
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -20,3 +38,6 @@ services:
       - "host.docker.internal:host-gateway"
     depends_on:
       - web
+
+volumes:
+  status:

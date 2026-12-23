@@ -15,3 +15,15 @@
 
 ## 3. Check
 Open https://marcusball.nz. Edit files in `sites/` (or rebuild the homepage from `home-src/`) to change the page.
+
+## 4. Case studies
+Each project has one file in `home-src/work/`, built to `/work/<id>/` by `npm run build` in `home-src/`. While its `draft` flag is `true` in the CONFIG block of `home-src/src/main.js`, the page is built but nothing links to it. To publish one, answer its `TODO(owner)` notes, set `draft: false` and build again. The build stops if a published study still has a note open.
+
+## 5. Status dots
+The `checker` container asks each project's public address whether it is up, every 5 minutes, and writes `status.json` for nginx to serve. The pages show nothing without that file, and "unknown" once it is older than 15 minutes. The addresses are in `checker/targets.json`, which the build writes from the CONFIG block. The checker runs on the same NAS as the sites, so it cannot report that the NAS is off.
+
+## 6. Checks before copying to the NAS
+```
+cd home-src && npm test && npm run build && node scripts/verify.mjs /tmp
+cd .. && node scripts/check-meta.mjs && node scripts/check-links.mjs
+```

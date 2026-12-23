@@ -16,6 +16,8 @@ export const PROFILE = {
 // Every project has a case study in work/<id>.md, built to /work/<id>/. While its `draft` is true the
 // page is built but nothing links to it. The build refuses to publish one that still has a
 // TODO(owner) note in it. `repo` is for public source only.
+// The status dots ask each `url` whether it is up. Set `health` to ask a different address instead: a
+// project whose `url` is on GitHub gets no dot without one.
 // ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride
 export const PROJECTS = [
   { id: 'squiggle', ball: 'clay', name: 'Squiggle3D', url: 'https://squiggle.marcusball.nz',
@@ -45,7 +47,7 @@ export const PROJECTS = [
     draft: true },
   { id: 'fuelstride', ball: 'fuelstride', name: 'Fuelstride', url: 'https://github.com/teihoata/fuelstride',
     blurb: 'Training, meals and grocery shopping for New Zealand, on iOS and Android.', material: 'The ink-black one, with a scalloped badge',
-    repo: 'https://github.com/teihoata/fuelstride', draft: false },
+    health: 'https://fuelstride.marcusball.nz/healthz', repo: 'https://github.com/teihoata/fuelstride', draft: false },
 ];
 /* ==== CONFIG:END ==== */
 
@@ -54,6 +56,7 @@ import { GLYPHS, A_COUNTER } from './glyphs.js';
 import { World } from './physics.js';
 import { buildBall, mirrorFacets, blobTexture, spotTexture, tickTexture } from './balls.js';
 import { makeAudio } from './audio.js';
+import { showStatus } from './status.js';
 
 const KINDS = {
   clay:    { scale: 1.0,  m: 1.7, e: 0.22, ez: 0.1,  roll: 520, drag: 1.5 },
@@ -73,6 +76,8 @@ const root = document.documentElement;
 
 if (typeof document !== 'undefined') {
   try { boot(); } catch (err) { console.error(err); root.className = ''; }
+  // A new dot can change the size of an open card, so the table re-measures its labels.
+  showStatus('status.json', () => window.__table && window.__table.refreshTags());
 }
 
 function boot() {
@@ -990,5 +995,5 @@ function boot() {
   load().then(finish, fail);
   window.addEventListener('load', () => setTimeout(() => { if (!dead) layout(false); }, 60));
 
-  window.__table = { world, balls, byId, layout, wake, cancelSink, select, get loaded() { return loaded; } };
+  window.__table = { world, balls, byId, layout, wake, cancelSink, select, refreshTags: () => { for (const b of balls) b.anchored = false; refreshTags(); }, get loaded() { return loaded; } };
 }

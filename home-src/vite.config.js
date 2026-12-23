@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { glyphSVG } from './src/glyphs.js';
 import { esc } from './build/markdown.js';
-import { buildWork } from './build/work.js';
+import { statusTargets } from './build/targets.js';
+import { buildWork, statusSpot } from './build/work.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -38,11 +39,13 @@ function staticContent() {
         (links.length
           ? `<ul class="about__links">${links.map((l) => `<li><a href="${esc(l.url)}" rel="me noopener">${esc(l.label)}</a></li>`).join('')}</ul>`
           : '');
+      const targets = statusTargets(PROJECTS);
       const projects = PROJECTS.map((p, i) =>
         `<li class="proj proj--${esc(p.ball)}" data-id="${esc(p.id)}" data-ball="${esc(p.ball)}">` +
         `<span class="mark" aria-hidden="true"></span>` +
         `<a class="tag" href="${esc(p.url)}">` +
         `<span class="tag__no">No.${i + 1}</span> <span class="tag__name">${esc(p.name)}</span>` +
+        (targets[p.id] ? statusSpot(p.id) : '') +
         `<span class="tag__desc">${esc(p.blurb)}</span>` +
         `<span class="tag__kind">${esc(p.material)}</span>` +
         `<span class="tag__go" aria-hidden="true">Visit &rarr;</span></a>` +
@@ -73,7 +76,7 @@ function caseStudies() {
         const url = req.url.split('?')[0];
         if (!/^\/(work\/|sitemap\.xml$)/.test(url)) return next();
         try {
-          const html = build(() => '<link rel="stylesheet" href="/src/work.css">')[url.slice(1).replace(/\/$/, '/index.html')];
+          const html = build(() => '<link rel="stylesheet" href="/src/work.css">\n<script type="module" src="/src/work.js"></script>')[url.slice(1).replace(/\/$/, '/index.html')];
           if (!html) return next();
           res.setHeader('content-type', url.endsWith('.xml') ? 'application/xml' : 'text/html');
           res.end(html);
@@ -82,9 +85,14 @@ function caseStudies() {
     },
     generateBundle(_, bundle) {
       const css = Object.values(bundle).find((f) => f.type === 'asset' && /^assets\/work-[^/]*\.css$/.test(f.fileName));
-      if (!css) this.error('The case studies stylesheet is missing from the bundle');
-      const files = build((up) => `<link rel="stylesheet" href="${up}${css.fileName}">`);
+      const js = Object.values(bundle).find((f) => f.type === 'chunk' && f.isEntry && f.facadeModuleId === path.join(here, 'src/work.js'));
+      if (!css || !js) this.error('The case studies stylesheet or script is missing from the bundle');
+      const files = build((up) => `<link rel="stylesheet" href="${up}${css.fileName}">\n<script type="module" src="${up}${js.fileName}"></script>`);
       for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: 'asset', fileName, source });
+    },
+    // The status checker runs in its own container with no build step, so it gets a plain list.
+    writeBundle() {
+      fs.writeFileSync(path.join(here, '../checker/targets.json'), JSON.stringify(statusTargets(loadConfig().PROJECTS), null, 2) + '\n');
     },
   };
 }
@@ -93,7 +101,7 @@ export default defineConfig({
   base: './',
   plugins: [staticContent(), caseStudies()],
   build: {
-    rollupOptions: { input: { index: path.join(here, 'index.html'), work: path.join(here, 'src/work.css') } },
+    rollupOptions: { input: { index: path.join(here, 'index.html'), work: path.join(here, 'src/work.css'), 'work-status': path.join(here, 'src/work.js') } },
     outDir: '../sites/home',
     emptyOutDir: false, // sites/home/desktop.html must survive; scripts/clean.mjs clears assets/ and work/ only
     assetsDir: 'assets',

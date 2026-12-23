@@ -2,6 +2,7 @@
 // plus the sitemap. Called from vite.config.js.
 import fs from 'node:fs';
 import path from 'node:path';
+import { statusTargets } from './targets.js';
 import { esc, frontMatter, render, OPEN_MARKER } from './markdown.js';
 
 const ORIGIN = 'https://marcusball.nz';
@@ -34,6 +35,10 @@ export function loadStudies(dir, projects) {
     return { project: p, draft, summary: data.summary, html: render(body) };
   });
 }
+
+// Empty and hidden until the page script has a real answer for it.
+export const statusSpot = (id) => `<span class="status" data-status="${esc(id)}" hidden></span>`;
+const statusNote = '<p class="note" data-status-note hidden>The up and down marks come from a checker on the same NAS as the sites. It cannot report its own outage: if the NAS is off, so is this page.</p>';
 
 const isGitHub = (url) => /^https:\/\/github\.com\//.test(url);
 function links(p) {
@@ -72,7 +77,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta name="theme-co
 <link rel="icon" href="${ICON}">
 ${assets(up)}
 </head>
-<body>
+<body data-up="${up}">
 <a class="skip" href="#main">Skip to the content</a>
 ${body}
 </body>
@@ -90,6 +95,7 @@ function studyPage(study, next, ctx) {
     <div>
       <h1>${esc(p.name)}</h1>
       <p class="lead">${esc(study.summary)}</p>
+      ${ctx.targets[p.id] ? statusSpot(p.id) : ''}
     </div>
   </div>
 </header>
@@ -99,6 +105,7 @@ ${study.html}
 <h2 id="links">Links</h2>
 <ul class="links">${links(p).map(([label, url]) => `<li><a href="${esc(url)}">${esc(label)}</a></li>`).join('')}</ul>
 </article>
+${ctx.targets[p.id] ? statusNote : ''}
 </main>
 <footer class="end">
   ${next ? `<a href="../${esc(next.project.id)}/">Next: ${esc(next.project.name)} &rarr;</a>` : ''}
@@ -123,9 +130,11 @@ ${live.map(({ project: p, summary }) => `<li>
   <div>
     <h2><a href="${esc(p.id)}/">${esc(p.name)}</a></h2>
     <p>${esc(summary)}</p>
+    ${ctx.targets[p.id] ? statusSpot(p.id) : ''}
   </div>
 </li>`).join('\n')}
 </ol>
+${statusNote}
 </main>
 <footer class="end"><a href="${up}">Back to the table</a></footer>`;
   return page({ ...ctx, title, desc, where: '/work/', up, body }).replace('content="article"', 'content="website"');
@@ -135,7 +144,7 @@ ${live.map(({ project: p, summary }) => `<li>
 export function buildWork({ dir, profile, projects, assets }) {
   const studies = loadStudies(dir, projects);
   const live = studies.filter((s) => !s.draft);
-  const ctx = { profile, assets };
+  const ctx = { profile, assets, targets: statusTargets(projects) };
   const files = { 'work/index.html': indexPage(live, ctx) };
   for (const s of studies) {
     const at = live.indexOf(s);

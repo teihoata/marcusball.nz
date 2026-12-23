@@ -18,3 +18,10 @@
 .proj.proj--platter::before, .ball.ball--platter { background: repeating-radial-gradient(circle at 50% 50%, #d7dbe0 0 .16rem, #9ea5ad .16rem .22rem); }
 .proj.proj--sable::before, .ball.ball--sable { background: linear-gradient(#171216 0 42%, #ff3e8a 42% 58%, #171216 58%); box-shadow: inset -.5rem -.6rem .9rem rgba(255, 62, 138, .22), .22rem .32rem 0 rgba(70, 12, 2, .55); }
 .proj.proj--fuelstride::before, .ball.ball--fuelstride { background: radial-gradient(circle at 42% 38%, #31dfb1 0 24%, #00c48c 38%, #0a0f0d 63%, #1a1430 100%); box-shadow: inset -.5rem -.6rem .9rem rgba(0, 0, 0, .5), .22rem .32rem 0 rgba(70, 12, 2, .55); }
+
+/* Up, down or unknown: told apart by shape as well as colour. */
+.status { display: flex; align-items: center; gap: .55em; margin-top: .6em; font: 600 .74rem/1.3 var(--sans); letter-spacing: .04em; }
+.status__dot { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--chalk); box-shadow: 0 0 0 1px var(--ink); }
+[data-state="up"] .status__dot { background: #2f9e5f; }
+[data-state="down"] .status__dot { background: linear-gradient(45deg, transparent 40%, var(--chalk) 40% 60%, transparent 60%), var(--ink); border-radius: 2px; }
+[data-state="unknown"] .status__dot { background: var(--ink); border-width: 3px; }

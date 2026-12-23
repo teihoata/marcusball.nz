@@ -235,6 +235,33 @@ if (want('6')) {
     await ctx.close();
   }
 }
+// 7. status: up, down and stale are told apart, and no file (or no JS) shows nothing
+if (want('7')) {
+  const file = (minutes) => {
+    const checked = new Date(Date.now() - minutes * 60000).toISOString();
+    return { status: 200, json: { checked, projects: { sable: { up: true, checked }, squiggle: { up: true, checked }, transom: { up: false, checked } } } };
+  };
+  const shown = async (at, reply, opts = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, ...opts });
+    const page = await ctx.newPage();
+    await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; }); // the plain list, no table
+    await page.route('**/status.json', (r) => r.fulfill(reply));
+    await page.goto(url + at); await page.waitForTimeout(500);
+    const seen = await page.locator('[data-status]:visible, [data-status-note]:visible').evaluateAll((els) => els.map((e) => [e.dataset.status || 'note', e.dataset.state, e.textContent]));
+    await ctx.close();
+    return Object.fromEntries(seen.map(([id, state, text]) => [id, `${state}: ${text}`]));
+  };
+  for (const at of ['', 'work/']) {
+    const name = at || 'home';
+    const fresh = await shown(at, file(3)), stale = await shown(at, file(20));
+    ok(`${name}: shows up and down`, fresh.squiggle === 'up: Up, checked 3 min ago' && fresh.transom === 'down: Down, checked 3 min ago' && !!fresh.note && !fresh.mosaic, JSON.stringify(fresh));
+    ok(`${name}: an old file is unknown`, ['squiggle', 'transom'].every((id) => stale[id] === 'unknown: Unknown, last checked 20 min ago'), JSON.stringify(stale));
+    for (const [why, reply, opts] of [['no file', { status: 404, body: '' }], ['a broken file', { status: 200, body: '{' }], ['no JS', file(3), { javaScriptEnabled: false }]]) {
+      const none = await shown(at, reply, opts);
+      ok(`${name}: ${why} shows no status`, !Object.keys(none).length, JSON.stringify(none));
+    }
+  }
+}
 await browser.close(); server.close();
 const failed = results.filter((r) => !r[1]);
 console.log(failed.length ? `${failed.length} FAILED` : 'ALL PASS');

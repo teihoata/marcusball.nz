@@ -73,6 +73,8 @@ h1 { font: italic 400 clamp(2.5rem, 9vw, 4.6rem)/.98 var(--serif); letter-spacin
 .studies > li:focus-within { outline: 3px solid var(--chalk); outline-offset: 4px; }
 .studies p { margin-top: .4em; }
 
+.note { margin-top: 1.4rem; font-size: .95rem; }
+
 .end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4em 2em; margin-top: 2.4rem; font: 600 .78rem/1.6 var(--sans); letter-spacing: .12em; text-transform: uppercase; }
 .end a { padding: .6em 0; }
 
