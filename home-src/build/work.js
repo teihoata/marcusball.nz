@@ -22,9 +22,14 @@ export function checkStudy(body, { draft }) {
 }
 
 export function loadStudies(dir, projects) {
-  return projects.map((p) => {
+  return projects.flatMap((p) => {
     const file = path.join(dir, `${p.id}.md`);
-    if (!fs.existsSync(file)) throw new Error(`No case study for ${p.id}: expected ${file}`);
+    if (!fs.existsSync(file)) {
+      // No case study: no page and no link. Only one marked as published has to have one,
+      // or the build would quietly drop a study the project list says is live.
+      if (p.draft === false) throw new Error(`No case study for ${p.id}: expected ${file}`);
+      return [];
+    }
     let parsed;
     try { parsed = frontMatter(fs.readFileSync(file, 'utf8')); } catch (e) { throw new Error(`work/${p.id}.md: ${e.message}`); }
     const { data, body } = parsed;
@@ -32,7 +37,7 @@ export function loadStudies(dir, projects) {
     const problems = checkStudy(data.summary + '\n' + body, { draft });
     if (!data.summary) problems.push('has no summary');
     if (problems.length) throw new Error(`work/${p.id}.md:\n  ${problems.join('\n  ')}`);
-    return { project: p, draft, summary: data.summary, html: render(body) };
+    return [{ project: p, draft, summary: data.summary, html: render(body) }];
   });
 }
 
