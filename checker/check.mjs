@@ -7,8 +7,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TIMEOUT_MS = 10_000;
+const RETRY_AFTER_MS = 5_000;
+const DOWN_EVERY_SECONDS = 60; // the longest wait between rounds while anything is down
 
-// One request, never retried and never redirected. A redirect that stays on the project's own host
+// One request, never redirected. A redirect that stays on the project's own host
 // still means the project answered; one that leaves it (to a login page, say) does not.
 export async function checkOne(url, { timeout = TIMEOUT_MS } = {}) {
   const started = performance.now();
@@ -32,10 +34,24 @@ export async function checkOne(url, { timeout = TIMEOUT_MS } = {}) {
   }
 }
 
+// A single failure may be a blip (a slow DNS answer, a 502 while something restarts), so it is asked
+// once more after a pause. At worst a target takes two timeouts and the pause.
+async function checkWithRetry(url, { retryAfter = RETRY_AFTER_MS, ...options } = {}) {
+  const first = await checkOne(url, options);
+  if (first.up) return first;
+  await new Promise((r) => setTimeout(r, retryAfter));
+  return checkOne(url, options);
+}
+
+// Seconds to wait before the next round: sooner while anything is down, so it is not shown down for long.
+export function pauseAfter(status, every) {
+  return Object.values(status.projects).every((p) => p.up) ? every : Math.min(every, DOWN_EVERY_SECONDS);
+}
+
 // targets: { id: url }
 export async function checkAll(targets, options) {
   const checked = new Date().toISOString();
-  const results = await Promise.all(Object.entries(targets).map(async ([id, url]) => [id, { ...(await checkOne(url, options)), checked }]));
+  const results = await Promise.all(Object.entries(targets).map(async ([id, url]) => [id, { ...(await checkWithRetry(url, options)), checked }]));
   return { checked, projects: Object.fromEntries(results) };
 }
 
@@ -52,9 +68,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   const every = Math.max(60, Number(process.env.EVERY_SECONDS) || 300);
   const targets = JSON.parse(await fs.readFile(process.env.TARGETS_FILE || path.join(here, 'targets.json'), 'utf8'));
   for (;;) {
+    let wait = every;
     try {
       const status = await checkAll(targets);
       await writeStatus(file, status);
+      wait = pauseAfter(status, every);
       const down = Object.entries(status.projects).filter(([, p]) => !p.up).map(([id, p]) => `${id} (${p.code || p.error})`);
       console.log(`${status.checked} ${Object.keys(targets).length} checked, down: ${down.join(', ') || 'none'}`);
     } catch (e) {
@@ -62,6 +80,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       if (process.argv.includes('--once')) process.exit(1);
     }
     if (process.argv.includes('--once')) break;
-    await new Promise((r) => setTimeout(r, every * 1000));
+    await new Promise((r) => setTimeout(r, wait * 1000));
   }
 }
