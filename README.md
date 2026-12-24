@@ -27,3 +27,6 @@ The `checker` container asks each project's public address whether it is up, eve
 cd home-src && npm test && npm run build && node scripts/verify.mjs /tmp
 cd .. && node scripts/check-meta.mjs && node scripts/check-links.mjs
 ```
+
+## 7. The table game
+"Play" at the foot of the home page (or `marcusball.nz/#play`) opens a daily game on the same felt. The code is in `home-src/src/game/`: rules and scoring in `rules.js`, the physics run in `sim.js`, the screen in `ui.js`. The day's table turns over at midnight New Zealand time. Scores and streaks are kept in the browser only. `npm test` checks the layouts and scoring; after a build, `node scripts/verify-game.mjs <outDir>` plays it in headless Chromium.
