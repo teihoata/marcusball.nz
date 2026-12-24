@@ -356,20 +356,24 @@ function boot() {
 
   function placeInitial() {
     // the open felt below the letters
-    let bottom = 0, left = W, right = 0;
+    let bottom = 0;
     document.querySelectorAll('.glyph, .stop').forEach((el) => {
       const rc = el.getBoundingClientRect();
-      bottom = Math.max(bottom, rc.bottom); left = Math.min(left, rc.left); right = Math.max(right, rc.right);
+      bottom = Math.max(bottom, rc.bottom);
     });
     const foot = document.querySelector('.foot').getBoundingClientRect();
     const portrait = H > W;
-    const tagH = 34;
-    const x0 = Math.min(left, W * 0.08) + baseR, x1 = Math.max(right, W * 0.92) - baseR;
+    const tagH = portrait ? 34 : 46;
     const y0 = bottom + baseR * 1.35, y1 = Math.max(y0 + baseR, foot.top - baseR - tagH - 24);
     const n = balls.length;
     const byLen = balls.map((b, i) => i).sort((a, c) => balls[a].project.name.length - balls[c].project.name.length);
     const topRow = byLen.slice(0, Math.ceil(n / 2)).sort((a, c) => a - c);
     const botRow = byLen.slice(Math.ceil(n / 2)).sort((a, c) => a - c);
+    // landscape: each ball gets a slot as wide as its label, so no label covers a neighbour's
+    const widths = balls.map((b) => Math.max(b.r * 2, b.li ? b.li.offsetWidth : 0));
+    const gap = Math.min(40, (W - 48 - widths.reduce((a, w) => a + w, 0)) / Math.max(1, n - 1));
+    let edge = (W - widths.reduce((a, w) => a + w, 0) - gap * (n - 1)) / 2;
+    const slots = widths.map((w) => { const c = edge + w / 2; edge += w + gap; return c; });
     balls.forEach((b, i) => {
       let x, y;
       if (portrait) {
@@ -382,9 +386,8 @@ function boot() {
         const slack = Math.max(0, y1 - y0 - gap) * 0.5;
         y = y0 + slack + (row ? gap : 0);
       } else {
-        const fx = 0.03 + (n > 1 ? i / (n - 1) : 0.5) * 0.9;
         const fy = [0.25, 0.86, 0.1, 0.74, 0.22, 0.92, 0.2, 0.88, 0.5][i % 9];
-        x = x0 + (x1 - x0) * fx; y = y0 + (y1 - y0) * fy;
+        x = slots[i]; y = y0 + (y1 - y0) * fy;
       }
       [b.x, b.y] = world.findFree(clamp(x, b.r + 4, W - b.r - 4), clamp(y, b.r + 4, H - b.r - 4), b.r, b);
       b.px = b.x; b.py = b.y;
@@ -997,6 +1000,8 @@ function boot() {
 
   layout(true);
   load().then(finish, fail);
+  // the web font can arrive after the first layout and move the lettering
+  document.fonts?.addEventListener('loadingdone', () => { if (!dead) layout(false); });
   window.addEventListener('load', () => setTimeout(() => { if (!dead) layout(false); }, 60));
 
   window.__table = { world, balls, byId, layout, wake, cancelSink, select, refreshTags: () => { for (const b of balls) b.anchored = false; refreshTags(); }, get loaded() { return loaded; } };
