@@ -5,8 +5,8 @@
  * Nobody is trapped on an old version: the page comes from the network whenever there is one, the
  * built files have their contents in their names, and a new worker takes over only after a tap.
  */
-const VERSION = 'c326c7ee6f08';
-const FILES = ["./assets/index-D0-iuU2i.js","./assets/choir-C3iyXAuJ.js","./assets/choir-sheet-qdIwbDnl.js","./assets/grow-XkOOfSYZ.js","./assets/render-HTNqCmXz.js","./assets/sheet-pXaOzxue.js","./assets/index-BrsQv2Vf.css","./assets/sheet-BTI5oEEx.css","./assets/worker-99-W4198.js","./index.html","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon.svg","./manifest.webmanifest"];
+const VERSION = 'd7279eb571b6';
+const FILES = ["./assets/index-CVxN4RX6.js","./assets/choir-DwIkU4qX.js","./assets/choir-sheet-iS_ZRBQp.js","./assets/grow-B-VjXSJo.js","./assets/maker-DaU7pZPl.js","./assets/open-UZsIc_UI.js","./assets/play-C5ovib01.js","./assets/print-C1iS9H1Y.js","./assets/render-DVSN4Gsk.js","./assets/scene-CpqdrMkn.js","./assets/sheet-DKaNJek_.js","./assets/grandstander-latin-ext-wght-normal-CbHBOYCY.woff2","./assets/grandstander-latin-wght-normal-CQwu0ja0.woff2","./assets/index-Cr3qsus0.css","./assets/nunito-latin-ext-wght-normal-CXYtwYOx.woff2","./assets/nunito-latin-wght-normal-BzFMHfZw.woff2","./assets/play-DcwyR_aP.css","./assets/scene-CT5rkD1V.css","./assets/sheet-C1z-Jkgt.css","./assets/worker-X9m2cx0y.js","./index.html","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon.svg","./manifest.webmanifest"];
 const PREFIX = `hummlings ${self.registration.scope} `;
 const CACHE = PREFIX + VERSION;
 const PAGE = new URL('./index.html', self.registration.scope).href;
