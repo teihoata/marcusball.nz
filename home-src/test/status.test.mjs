@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ago, describe, parseStatus, STALE_MS } from '../src/status.js';
 import { statusTargets } from '../build/targets.js';
-import { checkAll, checkOne, writeStatus } from '../../checker/check.mjs';
+import { checkAll, checkOne, pauseAfter, writeStatus } from '../../checker/check.mjs';
 
 const NOW = Date.parse('2026-12-23T00:00:00Z');
 const at = (minutes, up = true) => ({ up, checked: NOW - minutes * 60000 });
@@ -48,7 +48,7 @@ test('targets: the health address if there is one, else the site, and never GitH
   ]), { site: 'https://a.example', api: 'https://api.example/healthz' });
 });
 
-test('the checker: one request each, no redirect followed, no hang', async (t) => {
+test('the checker: a failure is asked twice, no redirect followed, no hang', async (t) => {
   const hits = {};
   const server = http.createServer((req, res) => {
     hits[req.url] = (hits[req.url] || 0) + 1;
@@ -66,19 +66,53 @@ test('the checker: one request each, no redirect followed, no hang', async (t) =
   const dead = `http://127.0.0.1:${closed.address().port}/`;
   await new Promise((r) => closed.close(r));
 
-  const status = await checkAll({ ok: `${base}/ok`, missing: `${base}/missing`, broken: `${base}/broken`, away: `${base}/away`, within: `${base}/within`, slow: `${base}/slow`, dead }, { timeout: 300 });
+  const status = await checkAll({ ok: `${base}/ok`, missing: `${base}/missing`, broken: `${base}/broken`, away: `${base}/away`, within: `${base}/within`, slow: `${base}/slow`, dead }, { timeout: 300, retryAfter: 20 });
   const up = Object.fromEntries(Object.entries(status.projects).map(([id, p]) => [id, p.up]));
   assert.deepEqual(up, { ok: true, missing: false, broken: false, away: false, within: true, slow: false, dead: false });
   assert.equal(status.projects.slow.error, 'timeout');
   assert.equal(status.projects.dead.error, 'unreachable');
   assert.ok(status.projects.slow.ms < 2000);
-  assert.deepEqual(hits, { '/ok': 1, '/missing': 1, '/broken': 1, '/away': 1, '/within': 1, '/slow': 1 });
+  assert.deepEqual(hits, { '/ok': 1, '/missing': 2, '/broken': 2, '/away': 2, '/within': 1, '/slow': 2 });
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'status-'));
   t.after(() => fs.rmSync(dir, { recursive: true }));
   await writeStatus(path.join(dir, 'status.json'), status);
   assert.deepEqual(fs.readdirSync(dir), ['status.json']);
   assert.equal(parseStatus(JSON.parse(fs.readFileSync(path.join(dir, 'status.json'), 'utf8'))).ok.up, true);
+});
+
+// A server that answers 502 to the first `failures` requests, then 200.
+async function flaky(t, failures) {
+  let hits = 0;
+  const server = http.createServer((req, res) => { res.writeHead(++hits > failures ? 200 : 502); res.end(); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  return { url: `http://127.0.0.1:${server.address().port}/`, hits: () => hits };
+}
+
+test('the checker: one failure then an answer is up', async (t) => {
+  const site = await flaky(t, 1);
+  const started = performance.now();
+  const { projects } = await checkAll({ site: site.url }, { retryAfter: 100 });
+  assert.equal(projects.site.up, true);
+  assert.equal(projects.site.code, 200);
+  assert.equal(site.hits(), 2);
+  assert.ok(performance.now() - started >= 90, 'paused before asking again');
+});
+
+test('the checker: two failures are down, with no third try', async (t) => {
+  const site = await flaky(t, 2);
+  const { projects } = await checkAll({ site: site.url }, { retryAfter: 20 });
+  assert.equal(projects.site.up, false);
+  assert.equal(projects.site.code, 502);
+  assert.equal(site.hits(), 2);
+});
+
+test('the next round comes sooner while anything is down', () => {
+  const round = (...ups) => ({ projects: Object.fromEntries(ups.map((up, i) => [i, { up }])) });
+  assert.equal(pauseAfter(round(true, true), 300), 300);
+  assert.equal(pauseAfter(round(true, false), 300), 60);
+  assert.equal(pauseAfter(round(false), 30), 30);
 });
 
 test('an address that is not a URL is down, not a crash', async () => assert.equal((await checkOne('nonsense')).up, false));
