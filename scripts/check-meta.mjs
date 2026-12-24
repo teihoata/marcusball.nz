@@ -1,4 +1,4 @@
-// Fails when a site's front page, or one of its pages in a folder such as /work/, would share as a bare link: a missing tag, a wrong URL,
+// Fails when any page a site serves would share as a bare link: a missing tag, a wrong URL,
 // or a share picture that is missing or not 1200x630.
 // usage: node scripts/check-meta.mjs
 import fs from 'node:fs';
@@ -7,6 +7,10 @@ import { sitesDir, siteNames, hostOf, tags, pagesOf } from './sites.mjs';
 
 const WIDTH = 1200;
 const HEIGHT = 630;
+// Pages nobody shares a link to, so they need no card. Paths inside a site's folder.
+const SKIP = new Set([
+  '404.html', // the "not found" page, only ever served in place of a missing address
+]);
 
 // Width and height from a PNG or JPEG header.
 function imageSize(file) {
@@ -64,7 +68,8 @@ function check(site, page) {
 
 let failed = 0, checked = 0;
 for (const site of siteNames) {
-  for (const page of ['index.html', ...pagesOf(site).filter((p) => p.endsWith('/index.html'))]) {
+  for (const page of new Set(['index.html', ...pagesOf(site)])) { // every site must have a front page
+    if (SKIP.has(page)) continue;
     const problems = check(site, page);
     checked++;
     if (problems.length) failed++;
