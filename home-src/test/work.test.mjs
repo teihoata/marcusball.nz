@@ -56,6 +56,21 @@ test('an open TODO(owner) note only builds as a draft', () => {
   assert.match(checkStudy(open, { draft: false })[0], /stay a draft/);
 });
 
+test('a project with no case study gets no page and no link, but a published one must have it', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studies-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  fs.writeFileSync(path.join(dir, 'live.md'), `---\nsummary: About live.\n---\n${BODY}`);
+  const project = (id, extra) => ({ id, ball: 'clay', name: id, url: `https://${id}.example`, ...extra });
+  const build = (projects) => buildWork({ dir, profile: { name: 'Someone' }, assets: () => '', projects });
+  const files = build([project('live', { draft: false }), project('unmarked'), project('draftonly', { draft: true })]);
+  assert.ok(files['work/live/index.html']);
+  for (const id of ['unmarked', 'draftonly']) {
+    assert.equal(files[`work/${id}/index.html`], undefined);
+    for (const f of ['work/index.html', 'sitemap.xml']) assert.ok(!files[f].includes(id), `${f} mentions ${id}`);
+  }
+  assert.throws(() => build([project('gone', { draft: false })]), /No case study for gone/);
+});
+
 test('drafts are built, but only published studies are linked or in the sitemap', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studies-'));
   t.after(() => fs.rmSync(dir, { recursive: true }));

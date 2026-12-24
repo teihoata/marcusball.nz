@@ -13,9 +13,10 @@ export const PROFILE = {
   ],
 };
 
-// Every project has a case study in work/<id>.md, built to /work/<id>/. While its `draft` is true the
-// page is built but nothing links to it. The build refuses to publish one that still has a
-// TODO(owner) note in it. `repo` is for public source only.
+// A project can have a case study in work/<id>.md, built to /work/<id>/. Without one it gets no page
+// and no link. While its `draft` is true the page is built but nothing links to it. The build refuses
+// a published one (draft: false) that has no file or still has an open note in it. `repo` is for
+// public source only.
 // The status dots ask each `url` whether it is up. Set `health` to ask a different address instead: a
 // project whose `url` is on GitHub gets no dot without one.
 // ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride
