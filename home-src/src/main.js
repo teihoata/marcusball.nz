@@ -57,6 +57,7 @@ import { World } from './physics.js';
 import { buildBall, mirrorFacets, blobTexture, spotTexture, tickTexture } from './balls.js';
 import { makeAudio } from './audio.js';
 import { showStatus } from './status.js';
+import { mountPlay } from './game/entry.js';
 
 const KINDS = {
   clay:    { scale: 1.0,  m: 1.7, e: 0.22, ez: 0.1,  roll: 520, drag: 1.5 },
@@ -556,7 +557,7 @@ function boot() {
   };
 
   window.addEventListener('pointerdown', (e) => {
-    if (e.button || dead) return;
+    if (e.button || dead || playing()) return;
     wake();
     const onCard = e.target instanceof Element && e.target.closest('.proj.is-open, .toast');
     const hit = onCard ? null : pick(e.clientX, e.clientY);
@@ -600,7 +601,7 @@ function boot() {
       wake();
       return;
     }
-    if (e.pointerType === 'mouse' && !grab) {
+    if (e.pointerType === 'mouse' && !grab && !playing()) {
       const card = e.target instanceof Element && e.target.closest('.proj.is-open');
       if (card) { // reading the card: it stays
         root.style.cursor = '';
@@ -664,7 +665,7 @@ function boot() {
     });
   }
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || playing()) return;
     if (world.sinking) { cancelSink(); return; }
     clearTimeout(closeTimer); closeTimer = 0;
     hovered = null; selected = null;
@@ -718,6 +719,7 @@ function boot() {
 
   /* ---------- frame ---------- */
   const STEP = 1 / 120;
+  const playing = () => root.classList.contains('playing'); // the game in game/ is over the table
   let last = 0, acc = 0, raf = 0, awakeUntil = 0, clock = 0, running = false;
   function wake(sec = 22) { awakeUntil = Math.max(awakeUntil, performance.now() + sec * 1000); }
 
@@ -729,7 +731,7 @@ function boot() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
-    if (now > awakeUntil && !world.sinking && !grab) return; // everything is still: draw nothing
+    if (playing() || (now > awakeUntil && !world.sinking && !grab)) return; // everything is still: draw nothing
     clock += dt;
 
     // intro drops
@@ -987,6 +989,7 @@ function boot() {
     wake(30);
     renderer.render(scene, camera); // letters appear in the same frame their SVG stand-ins become shadows
     if (!document.hidden) start();
+    mountPlay({ audio, projects: PROJECTS, reduce, ball: (id) => byId[id].vis.group });
   }
   // never leave anyone watching a loader: if it has not finished, show the plain page
   const bail = setTimeout(() => { if (!loaded) fail(new Error('loading took too long')); }, 20000);
