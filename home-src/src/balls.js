@@ -388,10 +388,10 @@ function fuelstrideTexture() {
 
 /* ---------- 9. indigo noren cloth with a vermilion band (Hanasu) ---------- */
 function hanasuTextures() {
-  const W = 1024, H = 512;
+  const W = 768, H = 384;
   const indigo = hex(0x1f3763), deep = hex(0x162848), mid = hex(0x2b4a82), thread = hex(0x6f86b4);
   const [c, ctx] = perPixel(W, H, (x, y, z) => {
-    const n = fbm(x * 3.2 + 2, y * 3.2, z * 3.2, 3);
+    const n = fbm(x * 3.2 + 2, y * 3.2, z * 3.2, 2);
     let col = mix(deep, indigo, sstep(0.25, 0.75, n));
     // woven cloth: fine warp and weft threads catching the light
     const warp = Math.sin((x * 31 + y * 4 + z * 8) * TAU);
@@ -399,12 +399,12 @@ function hanasuTextures() {
     const weave = (warp * 0.55 + weft * 0.45) * 0.5 + 0.5;
     col = mix(col, mid, sstep(0.62, 0.88, weave) * 0.35);
     col = mix(col, deep, sstep(0.72, 0.94, n * 0.6 + weave * 0.4) * 0.22);
-    col = mix(col, thread, sstep(0.93, 0.99, fbm(x * 11, y * 11, z * 11, 2)) * 0.25);
+    col = mix(col, thread, sstep(0.9, 0.99, noise3(x * 11, y * 11, z * 11)) * 0.25);
     return col;
   });
   // The noren from the app icon, painted on the front: three white curtain panels
   // hanging from a vermilion rod.
-  const s = 184, x0 = W * 0.25 - s / 2, y0 = H * 0.5 - s / 2;
+  const s = 138, x0 = W * 0.25 - s / 2, y0 = H * 0.5 - s / 2;
   ctx.save();
   ctx.translate(x0, y0);
   const k = s / 512;
@@ -436,8 +436,7 @@ function hanasuTextures() {
 
   const [b, bctx] = perPixel(W, H, (x, y, z) => {
     const weave = (Math.sin(x * 380) * Math.sin(y * 300) + 1) * 0.5;
-    const n = fbm(x * 14, y * 14, z * 14, 3);
-    const g = 128 + (weave - 0.5) * 70 + (n - 0.5) * 40;
+    const g = 128 + (weave - 0.5) * 70 + (noise3(x * 14, y * 14, z * 14) - 0.5) * 40;
     return [g, g, g];
   });
   return { map: tex(c, true, 8), bump: tex(b, false, 8) };
