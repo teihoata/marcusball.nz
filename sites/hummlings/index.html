@@ -6,12 +6,12 @@
     <title>Hummlings: hum a tune, hatch a creature</title>
     <meta name="description" content="Hum a tune, hatch a creature, print it." />
     <meta name="apple-mobile-web-app-title" content="Hummlings" />
-    <meta name="theme-color" content="#fff7ec" />
+    <meta name="theme-color" content="#F4E9DC" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-D0-iuU2i.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BrsQv2Vf.css">
+    <script type="module" crossorigin src="./assets/index-CVxN4RX6.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Cr3qsus0.css">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Meet the Hummlings">
     <meta property="og:description" content="Little creatures hatched from well-known tunes. Hear them sing, then hum your own.">
@@ -19,7 +19,8 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="A crowd of colourful Hummling creatures">
-    <meta property="og:url" content="https://hummlings.marcusball.nz/?gallery">
+    <meta property="og:url" content="https://hummlings.marcusball.nz/">
+    <link rel="canonical" href="https://hummlings.marcusball.nz/">
     <meta name="twitter:card" content="summary_large_image">
   </head>
   <body>
@@ -30,8 +31,8 @@
         <div class="actions">
           <button id="egg" type="button" aria-label="Hum to me">
             <svg class="shell" viewBox="0 0 60 76" aria-hidden="true">
-              <path d="M30 3C15 3 4 29 4 47c0 16 11 26 26 26s26-10 26-26C56 29 45 3 30 3Z" fill="#fff" stroke="#3b2a4a" stroke-width="4" />
-              <path d="M6 44l9-7 8 8 8-8 8 8 8-8 7 6" fill="none" stroke="#3b2a4a" stroke-width="3" stroke-linejoin="round" />
+              <path d="M30 3C15 3 4 29 4 47c0 16 11 26 26 26s26-10 26-26C56 29 45 3 30 3Z" fill="#fff" stroke="#33261F" stroke-width="4" />
+              <path d="M6 44l9-7 8 8 8-8 8 8 8-8 7 6" fill="none" stroke="#33261F" stroke-width="3" stroke-linejoin="round" />
             </svg>
             <svg class="mic" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="currentColor" />
@@ -50,9 +51,14 @@
           </button>
         </div>
         <button id="keep" type="button" hidden>
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="#d6336c" aria-hidden="true"><path d="M12 21C5 16 2 12.5 2 8.5A5 5 0 0 1 12 6a5 5 0 0 1 10 2.5C22 12.5 19 16 12 21z" /></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="#2746C7" aria-hidden="true"><path d="M12 21C5 16 2 12.5 2 8.5A5 5 0 0 1 12 6a5 5 0 0 1 10 2.5C22 12.5 19 16 12 21z" /></svg>
           Keep it in my zoo
         </button>
+        <div id="raise-row" hidden>
+          <div class="growth"></div>
+          <button id="feed" type="button">Feed a tune</button>
+          <button id="copy" type="button">Copy me</button>
+        </div>
         <div id="mic-help" class="card" role="alertdialog" aria-labelledby="mic-help-title" aria-describedby="mic-help-steps" hidden>
           <h2 id="mic-help-title">The microphone is blocked</h2>
           <p id="mic-help-steps"></p>
@@ -62,14 +68,15 @@
           </div>
         </div>
         <div id="examples" role="group" aria-label="Meet some creatures"></div>
+        <button id="daily" type="button" hidden></button>
         <div class="ways">
           <button id="to-keys" type="button">Try the keys instead</button>
           <a id="to-gallery" href="?gallery">Meet the Hummlings</a>
         </div>
       </section>
 
-      <section class="card" id="keys-card" aria-label="Play a tune">
-        <div id="keys" role="group" aria-label="Piano keys"></div>
+      <section class="card keys-box" id="keys-card" aria-label="Play a tune">
+        <div id="keys" class="keys" role="group" aria-label="Piano keys"></div>
         <p id="key-count" aria-live="polite"></p>
       </section>
 
