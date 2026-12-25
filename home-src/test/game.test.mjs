@@ -6,7 +6,7 @@ import {
 } from '../src/game/rules.js';
 import { makeGame } from '../src/game/sim.js';
 
-const IDS = ['squiggle', 'transom', 'dropagent', 'capybara', 'sable', 'mosaic', 'synoget', 'madefortheday', 'fuelstride'];
+const IDS = ['squiggle', 'transom', 'dropagent', 'capybara', 'sable', 'mosaic', 'synoget', 'madefortheday', 'fuelstride', 'hanasu'];
 const SEEDS = Array.from({ length: 400 }, (_, i) => `daily:${new Date(Date.UTC(2026, 11, 24) + i * 86400000).toISOString().slice(0, 10)}`);
 
 test('the same seed gives the same layout, different seeds differ', () => {

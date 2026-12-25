@@ -386,6 +386,62 @@ function fuelstrideTexture() {
   return tex(c, true, 8);
 }
 
+/* ---------- 9. indigo noren cloth with a vermilion band (Hanasu) ---------- */
+function hanasuTextures() {
+  const W = 768, H = 384;
+  const indigo = hex(0x1f3763), deep = hex(0x162848), mid = hex(0x2b4a82), thread = hex(0x6f86b4);
+  const [c, ctx] = perPixel(W, H, (x, y, z) => {
+    const n = fbm(x * 3.2 + 2, y * 3.2, z * 3.2, 2);
+    let col = mix(deep, indigo, sstep(0.25, 0.75, n));
+    // woven cloth: fine warp and weft threads catching the light
+    const warp = Math.sin((x * 31 + y * 4 + z * 8) * TAU);
+    const weft = Math.sin((y * 47 - x * 3 + z * 5) * TAU);
+    const weave = (warp * 0.55 + weft * 0.45) * 0.5 + 0.5;
+    col = mix(col, mid, sstep(0.62, 0.88, weave) * 0.35);
+    col = mix(col, deep, sstep(0.72, 0.94, n * 0.6 + weave * 0.4) * 0.22);
+    col = mix(col, thread, sstep(0.9, 0.99, noise3(x * 11, y * 11, z * 11)) * 0.25);
+    return col;
+  });
+  // The noren from the app icon, painted on the front: three white curtain panels
+  // hanging from a vermilion rod.
+  const s = 138, x0 = W * 0.25 - s / 2, y0 = H * 0.5 - s / 2;
+  ctx.save();
+  ctx.translate(x0, y0);
+  const k = s / 512;
+  ctx.scale(k, k);
+  ctx.fillStyle = 'rgba(8, 14, 30, .35)'; // shadow under the cloth
+  ctx.beginPath();
+  ctx.roundRect(96, 158, 100, 214, 12);
+  ctx.roundRect(314, 158, 104, 214, 12);
+  ctx.roundRect(206, 158, 100, 140, 12);
+  ctx.fill();
+  ctx.fillStyle = '#f7f5ee';
+  ctx.beginPath(); ctx.roundRect(92, 154, 104, 218, [0, 0, 12, 12]); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(316, 154, 100, 218, [0, 0, 12, 12]); ctx.fill();
+  ctx.beginPath(); // the middle panel is cut up in a split at the bottom
+  ctx.moveTo(206, 154); ctx.lineTo(306, 154); ctx.lineTo(306, 286);
+  ctx.quadraticCurveTo(306, 298, 294, 298); ctx.lineTo(274, 298);
+  ctx.lineTo(256, 318); ctx.lineTo(244, 336); ctx.lineTo(240, 298);
+  ctx.lineTo(218, 298); ctx.quadraticCurveTo(206, 298, 206, 286);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(108, 118, 138, .25)'; ctx.lineWidth = 3; // soft folds
+  for (const fx of [128, 160, 238, 272, 348, 382]) {
+    ctx.beginPath(); ctx.moveTo(fx, 172); ctx.lineTo(fx, 340); ctx.stroke();
+  }
+  ctx.fillStyle = '#c5371b';
+  ctx.beginPath(); ctx.roundRect(72, 112, 368, 26, 13); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, .18)';
+  ctx.beginPath(); ctx.roundRect(92, 116, 328, 5, 2.5); ctx.fill();
+  ctx.restore();
+
+  const [b, bctx] = perPixel(W, H, (x, y, z) => {
+    const weave = (Math.sin(x * 380) * Math.sin(y * 300) + 1) * 0.5;
+    const g = 128 + (weave - 0.5) * 70 + (noise3(x * 14, y * 14, z * 14) - 0.5) * 40;
+    return [g, g, g];
+  });
+  return { map: tex(c, true, 8), bump: tex(b, false, 8) };
+}
+
 /* ---------- the marble stuck in the A ---------- */
 function marbleTexture() {
   const [c, ctx] = perPixel(256, 128, (x, y, z) => {
@@ -468,6 +524,14 @@ export function buildBall(kind) {
       map: fuelstrideTexture(), roughness: 0.24, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.15,
     });
     q0 = euler(0.1, 0.12, 0.04);
+  } else if (kind === 'hanasu') {
+    const t = hanasuTextures();
+    geo = sphere();
+    mat = new THREE.MeshPhysicalMaterial({
+      map: t.map, bumpMap: t.bump, bumpScale: 1.1, roughness: 0.86,
+      sheen: 0.55, sheenColor: new THREE.Color(0x8ea2cf), sheenRoughness: 0.6, envMapIntensity: 0.55,
+    });
+    q0 = euler(0.12, 0.16, 0.05);
   } else if (kind === 'pearl') {
     geo = sphere();
     mat = new THREE.MeshPhysicalMaterial({

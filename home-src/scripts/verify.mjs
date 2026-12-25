@@ -56,8 +56,8 @@ if (want('0')) for (const vp of [{ width: 1440, height: 900 }, { width: 390, hei
       over: null,
     };
   });
-  ok(`${vp.width}: nine balls, all in view`, info.n === 9 && info.inView === 9, JSON.stringify([info.n, info.inView]));
-  ok(`${vp.width}: nine real links`, info.links.length === 9 && info.links.every((h) => /^https:\/\/(\w+\.marcusball\.nz|github\.com\/teihoata\/fuelstride)$/.test(h)), info.links.join(' '));
+  ok(`${vp.width}: ten balls, all in view`, info.n === 10 && info.inView === 10, JSON.stringify([info.n, info.inView]));
+  ok(`${vp.width}: ten real links`, info.links.length === 10 && info.links.every((h) => /^https:\/\/(\w+\.marcusball\.nz|github\.com\/teihoata\/fuelstride)$/.test(h)), info.links.join(' '));
   if (info.howto) {
     const clear = await page.evaluate((r) => window.__table.balls.every((b) => !(b.x + b.r > r[0] && b.x - b.r < r[2] && b.y + b.r > r[1] && b.y - b.r < r[3])), info.howto);
     ok(`${vp.width}: caption clear of resting balls`, clear);
@@ -181,9 +181,9 @@ if (want('4')) {
   await page.keyboard.press('Tab'); // LinkedIn
   const hrefs = [];
   const studies = await page.evaluate(() => [...document.querySelectorAll('.tag__study')].map((a) => a.getAttribute('href')));
-  for (let i = 0; i < 10 + studies.length; i++) { await page.keyboard.press('Tab'); hrefs.push(await page.evaluate(() => document.activeElement.getAttribute('href'))); }
+  for (let i = 0; i < 11 + studies.length; i++) { await page.keyboard.press('Tab'); hrefs.push(await page.evaluate(() => document.activeElement.getAttribute('href'))); }
   ok('skip link first', skip === 'skip');
-  ok('tab reaches all nine + play link', hrefs.filter((h) => h && (h.includes('marcusball.nz') || h.includes('github.com/teihoata/fuelstride'))).length === 10, hrefs.join(' '));
+  ok('tab reaches all ten projects + play link', hrefs.filter((h) => h && (h.includes('marcusball.nz') || h.includes('github.com/teihoata/fuelstride'))).length === 11, hrefs.join(' '));
   ok('tab reaches every case study', studies.length > 0 && studies.every((h) => hrefs.includes(h)), studies.join(' '));
   await page.focus('[data-id=capybara] .tag');
   await page.waitForTimeout(500);

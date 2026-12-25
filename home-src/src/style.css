@@ -301,8 +301,8 @@ ul, ol { list-style: none; }
   .about__links a { padding: .5em 0; }
   .colophon, .live .foot__note, .live .foot__note:not([hidden]) + .colophon { display: none; }
   .live .tag__no { display: none; }
-  .live .tag__name { display: block; font-size: .5rem; line-height: 1.25; letter-spacing: .05em; }
-  .live .tag { max-width: 92px; padding: .4em .45em .38em; white-space: normal; transform: none; }
+  .live .tag__name { display: block; font-size: .46rem; line-height: 1.25; letter-spacing: .01em; overflow-wrap: anywhere; }
+  .live .tag { max-width: min(92px, calc((100vw - 24px) / 5)); padding: .4em .24em .38em; white-space: normal; transform: none; }
   .live .proj.is-open .tag { max-width: none; }
   .live .proj.is-open .tag__name { font-size: .7rem; letter-spacing: .14em; }
   .live .stop__note { bottom: calc(100% + 1.9rem); font-size: .9rem; }
@@ -322,7 +322,7 @@ ul, ol { list-style: none; }
   :root { --gh: min(31vh, 20.5vw); }
   .name__first { font-size: clamp(3.3rem, 12.5vh, 5.7rem); }
 }
-/* wide: the number sits over the name, so nine closed labels fit side by side */
+/* wide: the number sits over the name, so ten closed labels fit side by side */
 @media (min-aspect-ratio: 1/1) and (min-height: 521px) {
   .live .proj:not(.is-open) .tag__no { display: block; margin-bottom: .45em; }
 }
