@@ -19,7 +19,7 @@ export const PROFILE = {
 // public source only.
 // The status dots ask each `url` whether it is up. Set `health` to ask a different address instead: a
 // project whose `url` is on GitHub gets no dot without one.
-// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride
+// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride | hanasu
 export const PROJECTS = [
   { id: 'squiggle', ball: 'clay', name: 'Squiggle3D', url: 'https://squiggle.marcusball.nz',
     blurb: 'Turn a picture or a doodle into a 3D-printable model.', material: 'The plasticine one',
@@ -49,6 +49,9 @@ export const PROJECTS = [
   { id: 'fuelstride', ball: 'fuelstride', name: 'Fuelstride', url: 'https://github.com/teihoata/fuelstride',
     blurb: 'Training, meals and grocery shopping for New Zealand, on iOS and Android.', material: 'The ink-black one, with a scalloped badge',
     health: 'https://fuelstride.marcusball.nz/healthz', repo: 'https://github.com/teihoata/fuelstride', draft: false },
+  { id: 'hanasu', ball: 'hanasu', name: 'Hanasu', url: 'https://hanasu.marcusball.nz',
+    blurb: 'Speak Japanese out loud, one real-life scene at a time.', material: 'The indigo noren one, with a vermilion band',
+    health: 'https://hanasu.marcusball.nz/health', repo: 'https://github.com/teihoata/hanasu', draft: true },
 ];
 /* ==== CONFIG:END ==== */
 
@@ -70,6 +73,7 @@ const KINDS = {
   pearl:   { scale: 0.76, m: 0.8, e: 0.66, ez: 0.5,  roll: 105, drag: 0.36 },
   sable:   { scale: 1.0,  m: 1.5, e: 0.52, ez: 0.34, roll: 120, drag: 0.4 },
   fuelstride: { scale: 0.98, m: 1.4, e: 0.5, ez: 0.36, roll: 130, drag: 0.4 },
+  hanasu:  { scale: 0.95, m: 1.15, e: 0.46, ez: 0.33, roll: 145, drag: 0.52 },
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

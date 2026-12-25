@@ -191,7 +191,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }
   const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(url);
-  ok('no JS: no Play control, nine project links', await page.locator('#play').count() === 0 && await page.locator('.proj a.tag').count() === 9);
+  ok('no JS: no Play control, ten project links', await page.locator('#play').count() === 0 && await page.locator('.proj a.tag').count() === 10);
   await ctx.close();
 }
 await browser.close(); server.close();

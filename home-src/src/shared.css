@@ -20,6 +20,7 @@
 .proj.proj--platter::before, .ball.ball--platter { background: repeating-radial-gradient(circle at 50% 50%, #d7dbe0 0 .16rem, #9ea5ad .16rem .22rem); }
 .proj.proj--sable::before, .ball.ball--sable { background: linear-gradient(#171216 0 42%, #ff3e8a 42% 58%, #171216 58%); box-shadow: inset -.5rem -.6rem .9rem rgba(255, 62, 138, .22), .22rem .32rem 0 rgba(70, 12, 2, .55); }
 .proj.proj--fuelstride::before, .ball.ball--fuelstride { background: radial-gradient(circle at 42% 38%, #31dfb1 0 24%, #00c48c 38%, #0a0f0d 63%, #1a1430 100%); box-shadow: inset -.5rem -.6rem .9rem rgba(0, 0, 0, .5), .22rem .32rem 0 rgba(70, 12, 2, .55); }
+.proj.proj--hanasu::before, .ball.ball--hanasu { background: linear-gradient(#c5371b 0 12%, transparent 12%), linear-gradient(90deg, transparent 0 18%, #f7f5ee 18% 32%, transparent 32% 39%, #f7f5ee 39% 55%, transparent 55% 61%, #f7f5ee 61% 82%, transparent 82%) 50% 62% / 70% 46% no-repeat, radial-gradient(circle at 35% 30%, #3f5b90, #1f3763 58%, #162848); box-shadow: inset -.5rem -.6rem .9rem rgba(8, 14, 30, .45), .22rem .32rem 0 rgba(70, 12, 2, .55); }
 
 /* Up, down or unknown: told apart by shape as well as colour. */
 .status { display: flex; align-items: center; gap: .55em; margin-top: .6em; font: 600 .74rem/1.3 var(--sans); letter-spacing: .04em; }

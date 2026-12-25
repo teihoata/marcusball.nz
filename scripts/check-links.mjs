@@ -7,7 +7,7 @@ import path from 'node:path';
 import { sitesDir, siteNames, hosts, hostOf, tags, pagesOf, gameBuild as SKIP } from './sites.mjs';
 
 // Served by their own apps through the tunnel, not from sites/.
-const ELSEWHERE = new Set(['sable.marcusball.nz', 'madefortheday.marcusball.nz']);
+const ELSEWHERE = new Set(['sable.marcusball.nz', 'madefortheday.marcusball.nz', 'hanasu.marcusball.nz']);
 
 const ids = new Map();
 const idsIn = (file) => {
