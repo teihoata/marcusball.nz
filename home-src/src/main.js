@@ -390,7 +390,7 @@ function boot() {
         const slack = Math.max(0, y1 - y0 - gap) * 0.5;
         y = y0 + slack + (row ? gap : 0);
       } else {
-        const fy = [0.25, 0.86, 0.1, 0.74, 0.22, 0.92, 0.2, 0.88, 0.5][i % 9];
+        const fy = [0.25, 0.86, 0.5, 0.74, 0.22, 0.92, 0.2, 0.88, 0.5][i % 9];
         x = slots[i]; y = y0 + (y1 - y0) * fy;
       }
       [b.x, b.y] = world.findFree(clamp(x, b.r + 4, W - b.r - 4), clamp(y, b.r + 4, H - b.r - 4), b.r, b);
