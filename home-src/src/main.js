@@ -19,7 +19,7 @@ export const PROFILE = {
 // public source only.
 // The status dots ask each `url` whether it is up. Set `health` to ask a different address instead: a
 // project whose `url` is on GitHub gets no dot without one.
-// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride | hanasu
+// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride | hanasu | popfold
 export const PROJECTS = [
   { id: 'squiggle', ball: 'clay', name: 'Squiggle3D', url: 'https://squiggle.marcusball.nz',
     blurb: 'Turn a picture or a doodle into a 3D-printable model.', material: 'The plasticine one',
@@ -52,6 +52,9 @@ export const PROJECTS = [
   { id: 'hanasu', ball: 'hanasu', name: 'Hanasu', url: 'https://hanasu.marcusball.nz',
     blurb: 'Speak Japanese out loud, one real-life scene at a time.', material: 'The indigo noren one, with a vermilion band',
     health: 'https://hanasu.marcusball.nz/health', repo: 'https://github.com/teihoata/hanasu', draft: true },
+  { id: 'popfold', ball: 'popfold', name: 'Popfold', url: 'https://popfold.marcusball.nz',
+    blurb: 'Pick an occasion, type a name and watch your pop-up card open in 3D.', material: 'The card-paper one, with a red seal',
+    health: 'https://popfold.marcusball.nz/health', draft: true },
 ];
 /* ==== CONFIG:END ==== */
 
@@ -74,6 +77,7 @@ const KINDS = {
   sable:   { scale: 1.0,  m: 1.5, e: 0.52, ez: 0.34, roll: 120, drag: 0.4 },
   fuelstride: { scale: 0.98, m: 1.4, e: 0.5, ez: 0.36, roll: 130, drag: 0.4 },
   hanasu:  { scale: 0.95, m: 1.15, e: 0.46, ez: 0.33, roll: 145, drag: 0.52 },
+  popfold: { scale: 0.94, m: 0.9,  e: 0.58, ez: 0.42, roll: 160, drag: 0.46 },
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -339,10 +343,14 @@ function boot() {
     lid.position.set(world.hole.x - W / 2, H / 2 - world.hole.y, 0.2);
     lid.scale.setScalar(world.hole.r * 1.01);
 
+    root.style.setProperty('--tag-scale', String(Math.min(1, 11 / balls.length)));
+    const [topRow, botRow] = splitRows();
+    balls.forEach((b, i) => { if (b.li) b.li.style.setProperty('--cols', String(topRow.includes(i) ? Math.max(1, topRow.length) : Math.max(1, botRow.length))); });
     for (const b of balls) {
       b.r = baseR * b.k.scale;
       if (b.mark) { b.mark.style.width = b.mark.style.height = (b.r * 2).toFixed(1) + 'px'; }
     }
+    measureTags();
     if (first || !loaded) placeInitial();
     else {
       for (const b of balls) {
@@ -353,9 +361,15 @@ function boot() {
       }
     }
     for (const b of balls) b.anchored = false;
-    measureTags();
     updateTags();
     wake();
+  }
+
+  // portrait: short names share the fuller top row and long ones the bottom row
+  function splitRows() {
+    const half = Math.ceil(balls.length / 2);
+    const byLen = balls.map((b, i) => i).sort((a, c) => balls[a].project.name.length - balls[c].project.name.length);
+    return [byLen.slice(0, half).sort((a, c) => a - c), byLen.slice(half).sort((a, c) => a - c)];
   }
 
   function placeInitial() {
@@ -367,12 +381,11 @@ function boot() {
     });
     const foot = document.querySelector('.foot').getBoundingClientRect();
     const portrait = H > W;
-    const tagH = portrait ? 34 : 46;
+    const measuredTagH = Math.max(0, ...balls.map((b) => b.th || 0));
+    const tagH = portrait ? Math.max(34, measuredTagH) : Math.max(46, measuredTagH);
     const y0 = bottom + baseR * 1.35, y1 = Math.max(y0 + baseR, foot.top - baseR - tagH - 24);
     const n = balls.length;
-    const byLen = balls.map((b, i) => i).sort((a, c) => balls[a].project.name.length - balls[c].project.name.length);
-    const topRow = byLen.slice(0, Math.ceil(n / 2)).sort((a, c) => a - c);
-    const botRow = byLen.slice(Math.ceil(n / 2)).sort((a, c) => a - c);
+    const [topRow, botRow] = splitRows();
     // landscape: each ball gets a slot as wide as its label, so no label covers a neighbour's
     const widths = balls.map((b) => Math.max(b.r * 2, b.li ? b.li.offsetWidth : 0));
     const gap = Math.min(40, (W - 48 - widths.reduce((a, w) => a + w, 0)) / Math.max(1, n - 1));

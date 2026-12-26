@@ -442,6 +442,58 @@ function hanasuTextures() {
   return { map: tex(c, true, 8), bump: tex(b, false, 8) };
 }
 
+/* ---------- 10. paper-white folded card with a red seal on a green mat (Popfold) ---------- */
+function popfoldTextures() {
+  const W = 768, H = 384;
+  const paper = hex(0xfaf7f0), paperShade = hex(0xebe5d6), paperLight = hex(0xfffdf8);
+  const green = hex(0x2f6b55), deep = hex(0x285c49);
+  const [c, ctx] = perPixel(W, H, (x, y, z, v) => {
+    const grain = fbm(x * 7 + 3, y * 7, z * 7, 2);
+    const fibre = noise3(x * 23, y * 23, z * 23);
+    let col = mix(paperShade, paperLight, sstep(0.25, 0.8, grain * 0.7 + fibre * 0.3));
+    col = mix(col, paper, 0.55);
+    if (v > 0.665) { // a cutting-mat green band under the card, with a faint grid
+      const mat = mix(deep, green, sstep(0.2, 0.8, grain));
+      col = mix(col, mat, sstep(0.665, 0.68, v));
+    }
+    return col;
+  });
+  // cutting-mat grid on the green band
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, H * 0.67, W, H * 0.33); ctx.clip();
+  ctx.strokeStyle = 'rgba(250, 247, 240, .22)'; ctx.lineWidth = 2;
+  for (let x = 0; x <= W; x += 48) { ctx.beginPath(); ctx.moveTo(x, H * 0.665); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let ry = H * 0.665 + 28; ry < H; ry += 44) { ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(W, ry); ctx.stroke(); }
+  ctx.restore();
+  // edge shadow where the paper meets the mat, and the indigo fold down the front
+  ctx.fillStyle = 'rgba(26, 54, 44, .35)'; ctx.fillRect(0, H * 0.665, W, 4);
+  ctx.strokeStyle = '#24406e'; ctx.lineCap = 'round';
+  frontLine(ctx, [[0, -46], [0, 46]], W, H);
+  ctx.lineWidth = 9; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, .5)'; ctx.lineWidth = 2;
+  frontLine(ctx, [[2.2, -46], [2.2, 46]], W, H); ctx.stroke();
+  // the red seal from the site's icon, stuck over the fold
+  const s = 104, x0 = W * 0.25 - s / 2, y0 = H * 0.44 - s / 2;
+  ctx.save();
+  ctx.translate(x0, y0);
+  ctx.scale(s / 32, s / 32);
+  ctx.fillStyle = 'rgba(70, 20, 10, .18)'; ctx.beginPath(); ctx.arc(16, 16.6, 15.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#d9381e'; ctx.beginPath(); ctx.arc(16, 16, 15, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fffefb';
+  ctx.beginPath(); ctx.moveTo(9, 8.5); ctx.lineTo(23, 7); ctx.lineTo(23, 15.2); ctx.lineTo(9, 15.2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(9, 16.8); ctx.lineTo(23, 16.8); ctx.lineTo(20.5, 25); ctx.lineTo(9, 23.5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // paper grain, mat grain and the crease in the bump map
+  const [b, bctx] = perPixel(W, H, (x, y, z, v) => {
+    const g = 128 + (fbm(x * 12, y * 12, z * 12, 2) - 0.5) * 90 + (noise3(x * 40, y * 40, z * 40) - 0.5) * 28;
+    const k = v > 0.665 ? 0.8 : 1;
+    return [g * k, g * k, g * k];
+  });
+  bctx.strokeStyle = 'rgba(30,30,30,.75)'; bctx.lineCap = 'round';
+  frontLine(bctx, [[0, -46], [0, 46]], W, H); bctx.lineWidth = 7; bctx.stroke();
+  return { map: tex(c, true, 8), bump: tex(b, false, 8) };
+}
+
 /* ---------- the marble stuck in the A ---------- */
 function marbleTexture() {
   const [c, ctx] = perPixel(256, 128, (x, y, z) => {
@@ -532,6 +584,14 @@ export function buildBall(kind) {
       sheen: 0.55, sheenColor: new THREE.Color(0x8ea2cf), sheenRoughness: 0.6, envMapIntensity: 0.55,
     });
     q0 = euler(0.12, 0.16, 0.05);
+  } else if (kind === 'popfold') {
+    const t = popfoldTextures();
+    geo = sphere();
+    mat = new THREE.MeshPhysicalMaterial({
+      map: t.map, bumpMap: t.bump, bumpScale: 0.9, roughness: 0.72,
+      sheen: 0.25, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.6, envMapIntensity: 0.6,
+    });
+    q0 = euler(0.1, 0.12, 0.04);
   } else if (kind === 'pearl') {
     geo = sphere();
     mat = new THREE.MeshPhysicalMaterial({
