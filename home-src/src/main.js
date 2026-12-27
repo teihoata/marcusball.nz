@@ -19,7 +19,7 @@ export const PROFILE = {
 // public source only.
 // The status dots ask each `url` whether it is up. Set `health` to ask a different address instead: a
 // project whose `url` is on GitHub gets no dot without one.
-// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride | hanasu | popfold
+// ball: clay | phone | ledger | yuzu | mirror | platter | pearl | sable | fuelstride | hanasu | popfold | skylore | hummlings | groundwork
 export const PROJECTS = [
   { id: 'squiggle', ball: 'clay', name: 'Squiggle3D', url: 'https://squiggle.marcusball.nz',
     blurb: 'Turn a picture or a doodle into a 3D-printable model.', material: 'The plasticine one',
@@ -55,6 +55,27 @@ export const PROJECTS = [
   { id: 'popfold', ball: 'popfold', name: 'Popfold', url: 'https://popfold.marcusball.nz',
     blurb: 'Pick an occasion, type a name and watch your pop-up card open in 3D.', material: 'The card-paper one, with a red seal',
     health: 'https://popfold.marcusball.nz/health', draft: true },
+  { id: 'skylore', ball: 'skylore', name: 'Skylore', url: 'https://skylore.marcusball.nz',
+    blurb: 'Draw your own constellations on the night that matters.', material: 'The night-sky glass one, with a gold constellation',
+    health: 'https://skylore.marcusball.nz/health', draft: true },
+  { id: 'hummlings', ball: 'hummlings', name: 'Hummlings', url: 'https://hummlings.marcusball.nz',
+    blurb: 'Hum a tune, hatch a creature.', material: 'The speckled egg one',
+    draft: true },
+  { id: 'groundwork', ball: 'groundwork', name: 'Groundwork', url: 'https://groundwork.marcusball.nz/tour',
+    blurb: 'See it stop a scam, a leak and a nosy AI.', material: 'The brushed-steel one, with a lock inlay',
+    health: 'https://groundwork.marcusball.nz/health', draft: true },
+];
+
+// The racks of balls on the table, in rail order. A project can sit in more than one rack and
+// still has one ball. Add a project by adding its entry above, its ball in balls.js, and its id
+// to the rack(s) here. `id` is also the address (#break, #make, #rack-play, #work, #life);
+// #play is kept for the table game.
+export const RACKS = [
+  { id: 'break', name: 'Break', projects: ['squiggle', 'capybara', 'mosaic', 'popfold', 'transom', 'hanasu'] },
+  { id: 'make', name: 'Make', projects: ['squiggle', 'mosaic', 'popfold', 'skylore'] },
+  { id: 'rack-play', name: 'Play', projects: ['capybara', 'hanasu', 'hummlings'] },
+  { id: 'work', name: 'Work', projects: ['transom', 'dropagent', 'groundwork'] },
+  { id: 'life', name: 'Life', projects: ['fuelstride', 'synoget', 'madefortheday', 'sable'] },
 ];
 /* ==== CONFIG:END ==== */
 
@@ -78,11 +99,16 @@ const KINDS = {
   fuelstride: { scale: 0.98, m: 1.4, e: 0.5, ez: 0.36, roll: 130, drag: 0.4 },
   hanasu:  { scale: 0.95, m: 1.15, e: 0.46, ez: 0.33, roll: 145, drag: 0.52 },
   popfold: { scale: 0.94, m: 0.9,  e: 0.58, ez: 0.42, roll: 160, drag: 0.46 },
+  skylore: { scale: 0.98, m: 1.25, e: 0.58, ez: 0.36, roll: 110, drag: 0.35 },
+  hummlings: { scale: 0.92, m: 0.95, e: 0.52, ez: 0.4, roll: 170, drag: 0.5 },
+  groundwork: { scale: 1.0, m: 2.0, e: 0.5, ez: 0.3, roll: 100, drag: 0.32 },
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const pause = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 const root = document.documentElement;
+const TAG_GAP = 7;       // the chalk label sits this far under its ball
+const CUSHION_TOP = 6;   // px from the rail's top to the top of its wooden cushion
 
 if (typeof document !== 'undefined') {
   try { boot(); } catch (err) { console.error(err); root.className = ''; }
@@ -92,7 +118,8 @@ if (typeof document !== 'undefined') {
 
 function boot() {
   const canvas = document.getElementById('gl');
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceQuery = matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce = reduceQuery.matches;
   const coarse = matchMedia('(pointer: coarse)').matches;
 
   let renderer;
@@ -116,6 +143,67 @@ function boot() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 10, 5000);
   let W = 0, H = 0, D = 1000, baseR = 40, letterH = 40;
+  let area = { top: 0, floor: 0 };
+
+  /* ---------- racks, address and rail DOM ---------- */
+  const rackHash = (h) => {
+    const raw = decodeURIComponent((h || '').replace(/^#/, '')).toLowerCase();
+    if (!raw || raw === 'play') return -1;
+    const aliases = {
+      'rack-break': 'break', 'rack-make': 'make', 'rack-play': 'rack-play',
+      'rack-work': 'work', 'rack-life': 'life', 'play-rack': 'rack-play',
+    };
+    const id = aliases[raw] || raw;
+    return RACKS.findIndex((r) => r.id === id);
+  };
+  let rackIndex = rackHash(location.hash);
+  if (rackIndex < 0) rackIndex = 0;
+  // Put the first rack in the address (except when the address is #play, which is the game's).
+  if (rackHash(location.hash) < 0 && location.hash !== '#play') {
+    try { history.replaceState(null, '', location.pathname + location.search + '#' + RACKS[rackIndex].id); } catch (e) { /* sandboxed */ }
+  }
+  function writeRackHash(index, mode) {
+    const h = '#' + RACKS[index].id;
+    if (location.hash === h) return;
+    try {
+      if (mode === 'push') history.pushState({ rack: index }, '', location.pathname + location.search + h);
+      else history.replaceState({ rack: index }, '', location.pathname + location.search + h);
+    } catch (e) { /* sandboxed viewer may not allow changing the address */ }
+  }
+
+  const railEl = document.getElementById('rail');
+  const railButtons = document.getElementById('railButtons');
+  const rackLive = document.getElementById('rackLive');
+  const rackBtns = [];
+  RACKS.forEach((rack, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rackbtn';
+    b.dataset.rack = rack.id;
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', rack.name + ' rack');
+    b.innerHTML = '<span class="diamond" aria-hidden="true"></span><span class="rackname"></span>';
+    b.querySelector('.rackname').textContent = rack.name;
+    b.addEventListener('click', () => goRack(i));
+    railButtons.appendChild(b);
+    rackBtns.push(b);
+  });
+
+  const allBtn = document.getElementById('allBtn');
+  const allList = document.getElementById('allList');
+  const allClose = document.getElementById('allClose');
+  if (allBtn) allBtn.hidden = false;
+  function setAllOpen(open) {
+    if (!allList) return;
+    allList.classList.toggle('is-open', open);
+    if (allBtn) allBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      try { allList.scrollIntoView({ block: 'nearest' }); } catch (e) { /* older browsers */ }
+      if (allClose) allClose.focus({ preventScroll: true });
+    } else if (allBtn) allBtn.focus({ preventScroll: true });
+  }
+  if (allBtn) allBtn.addEventListener('click', () => setAllOpen(!allList.classList.contains('is-open')));
+  if (allClose) allClose.addEventListener('click', () => setAllOpen(false));
 
   /* ---------- light ---------- */
   function buildEnv() {
@@ -161,35 +249,93 @@ function boot() {
 
   let marble = null; // made during load()
   const marblePos = { x: 0, y: 0, r: 8 };
+  let cueVis = null;
+  const cue = { x: 0, vx: 0, target: 0, y: 0, screenR: 14, dragging: false, pointerId: null, moved: false, pending: -1, lastX: 0 };
+  let markers = [];
 
   /* ---------- world ---------- */
   const world = new World();
   const audio = makeAudio();
   const blobTex = blobTexture();
 
+  const initialIds = RACKS[rackIndex].projects;
   const balls = PROJECTS.map((p, i) => {
     const k = KINDS[p.ball] || KINDS.ledger;
-    // a stand-in until load() has painted the real thing
+    // a stand-in until load() (or idle time) has painted the real thing
     const vis = { group: new THREE.Group(), squash: new THREE.Group(), core: new THREE.Object3D(), mat: {} };
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, color: 0x250300, transparent: true, depthWrite: false, opacity: 0.5 }));
     blob.renderOrder = -4;
     blob.visible = false;
     scene.add(blob);
     const li = document.querySelector(`.proj[data-id="${p.id}"]`);
-    if (li) li.classList.add('is-in');
+    const isInitial = initialIds.includes(p.id);
+    if (li) {
+      li.hidden = !isInitial;
+      li.inert = true;
+      if (isInitial) li.classList.add('is-in');
+    }
     return {
       i, id: p.id, kind: p.ball, project: p, k, vis, blob, li, tag: li && li.querySelector('.tag'), mark: li && li.querySelector('.mark'),
+      built: false, active: isInitial, state: 'hidden', fade: 1, faded: false, mats: null, q0: null,
+      slotX: 0, slotY: 0, rackR: k.scale * 30,
       x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, r: 30, m: k.m, e: k.e, ez: k.ez, roll: k.roll, drag: k.drag,
-      state: 'wait', immune: 0, air: false, delay: 0, landed: false,
+      immune: 0, air: false, delay: 0, landed: false, gone: false, exitDir: -1, enterT: 0,
       q: vis.core.quaternion.clone(), px: 0, py: 0,
       sq: 0, sqv: 0, sqa: 0, sz: 0, szv: 0, lift: 0, spin: 0, rest: 0,
       tw: 0, th: 0, open: false, tx: 0, ty: 0, lx: -1, ly: -1, anchored: false, dragging: false,
     };
   });
-  world.balls = balls;
   const byId = Object.fromEntries(balls.map((b) => [b.id, b]));
   const mirror = balls.find((b) => b.kind === 'mirror');
   const phone = balls.find((b) => b.kind === 'phone');
+  const rackBalls = (index = rackIndex) => RACKS[index].projects.map((id) => byId[id]);
+  const rackIds = (index = rackIndex) => RACKS[index].projects;
+  const inRack = (id, index = rackIndex) => rackIds(index).includes(id);
+  const PHYS = new Set(['free', 'held', 'leaving', 'incoming', 'sinking']);
+  function syncWorld() {
+    world.balls = balls.filter((b) => PHYS.has(b.state));
+  }
+
+  /* ---------- ball building, lazily after the first rack ---------- */
+  function buildOne(b) {
+    if (b.built) return;
+    const vis = buildBall(b.kind);
+    vis.group.visible = false;
+    scene.add(vis.group);
+    b.vis = vis;
+    b.built = true;
+    b.q0 = vis.core.quaternion.clone();
+    b.q.copy(b.q0);
+    b.faded = false; b.mats = null; b.fade = 1;
+    if (b.li) b.li.classList.add('is-racked');
+  }
+  function ensureBuilt(ids) {
+    for (const id of ids) { const b = byId[id]; if (b && !b.built) buildOne(b); }
+  }
+  function ensureAllBalls() {
+    for (const b of balls) if (!b.built) buildOne(b);
+  }
+  let idleBuildStarted = false;
+  function scheduleIdleBuilds() {
+    if (idleBuildStarted) return;
+    idleBuildStarted = true;
+    const order = [];
+    for (const rack of RACKS) for (const id of rack.projects) {
+      const b = byId[id];
+      if (b && !b.built && !order.includes(b)) order.push(b);
+    }
+    for (const b of balls) if (!b.built && !order.includes(b)) order.push(b);
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(() => fn({ timeRemaining: () => 20 }), 20));
+    let i = 0;
+    const step = () => {
+      if (dead) return;
+      while (i < order.length && order[i].built) i++;
+      if (i >= order.length) return;
+      buildOne(order[i++]);
+      idle(step, { timeout: 40 });
+    };
+    idle(step, { timeout: 40 });
+  }
 
   /* ---------- effects ---------- */
   // dashed selection ring
@@ -281,15 +427,135 @@ function boot() {
   scene.add(lid);
 
   /* ---------- layout: the DOM decides where everything is ---------- */
+  function measurePlayArea() {
+    let bottom = 0;
+    document.querySelectorAll('.glyph, .stop').forEach((el) => {
+      const rc = el.getBoundingClientRect();
+      bottom = Math.max(bottom, rc.bottom);
+    });
+    const railRect = railEl.getBoundingClientRect();
+    const floorY = railRect.top + CUSHION_TOP;
+    area = { top: bottom + Math.max(10, baseR * 0.32), floor: floorY };
+    return { glyphBottom: bottom, floorY, railRect };
+  }
+
+  // Work out the slots and the shared ball radius for a rack. Measures the real DOM tags
+  // (with their --cols and --tag-scale) so labels never overlap at rest.
+  function computeRackLayout(index) {
+    const def = RACKS[index];
+    const list = def.projects.map((id) => byId[id]);
+    const n = list.length;
+    const avail = Math.max(90, area.floor - 8 - area.top);
+    const sidePad = W < 500 ? 8 : W >= 1100 ? Math.max(16, W * 0.035) : 16;
+    const scale = n >= 6 ? 1.06 : n >= 4 ? 1.16 : 1.26;
+    root.style.setProperty('--tag-scale', String(scale));
+    for (const b of list) {
+      if (!b.li) continue;
+      b.li.hidden = false;
+      b.li.classList.remove('is-open', 'is-going');
+      b.open = false;
+    }
+    const pref = baseR * (n <= 3 ? 1.55 : n === 4 ? 1.42 : 1.18);
+    const maxR = W >= 700 ? 66 : 46;
+    let candidates;
+    if (W >= 700) candidates = [[n]];
+    else if (n >= 6) candidates = [[3, 3], [4, 2], [6], [2, 2, 2]];
+    else if (n === 5) candidates = [[3, 2], [5]];
+    else if (n === 4) candidates = [[4], [2, 2]];
+    else candidates = [[n]];
+    const Dv = D || 1.12 * Math.max(W, H);
+    const measure = (cols) => {
+      for (const b of list) if (b.li) b.li.style.setProperty('--cols', String(cols));
+      for (const b of list) {
+        if (!b.li) { b.tw = 0; b.th = 0; continue; }
+        b.tw = b.li.offsetWidth; b.th = b.li.offsetHeight;
+      }
+    };
+    const fit = (rows) => {
+      const maxCols = Math.max(...rows);
+      const slotW = (W - sidePad * 2) / maxCols;
+      const rowTagH = [];
+      let idx = 0;
+      for (const cnt of rows) {
+        let mh = 0;
+        for (let j = 0; j < cnt; j++) mh = Math.max(mh, list[idx + j] ? list[idx + j].th : 0);
+        rowTagH.push(mh);
+        idx += cnt;
+      }
+      const rMax = Math.min(pref, maxR, (slotW - 10) / 2);
+      const gapFor = (Rproj) => clamp(Rproj * 0.32, 7, 20);
+      const totalFor = (r) => {
+        const k = Dv / (Dv - r), Rp = r * k;
+        let total = 0;
+        for (let i = 0; i < rows.length; i++) total += 2 * Rp + TAG_GAP + rowTagH[i];
+        return total + gapFor(Rp) * (rows.length - 1);
+      };
+      let r;
+      if (totalFor(rMax) <= avail) r = rMax;
+      else {
+        let lo = 6, hi = rMax;
+        for (let it = 0; it < 24; it++) {
+          const mid = (lo + hi) / 2;
+          if (totalFor(mid) <= avail) lo = mid; else hi = mid;
+        }
+        r = Math.max(6, lo);
+      }
+      const k = Dv / (Dv - r), Rp = r * k, gap = gapFor(Rp);
+      let total = 0;
+      for (let i = 0; i < rows.length; i++) total += 2 * Rp + TAG_GAP + rowTagH[i];
+      total += gap * (rows.length - 1);
+      return { rows, r, k, Rp, rowTagH, gap, total, slotW, maxCols };
+    };
+    let best = null;
+    for (const rows of candidates) {
+      measure(Math.max(...rows));
+      const lay = fit(rows);
+      if (!best || lay.r > best.r + 0.15) best = lay;
+    }
+    // Final measure at the chosen column count, then fit once more.
+    measure(best.maxCols);
+    best = fit(best.rows);
+
+    const slots = {};
+    const topProj = area.top + Math.max(0, (avail - best.total) / 2);
+    let idx = 0, cursor = topProj;
+    best.rows.forEach((cnt, ri) => {
+      const centerProj = cursor + best.Rp;
+      const yTable = H / 2 + (centerProj - H / 2) / best.k;
+      const rowW = cnt * best.slotW;
+      const x0 = (W - rowW) / 2;
+      for (let c = 0; c < cnt; c++) {
+        const b = list[idx++];
+        const sxScreen = x0 + best.slotW * (c + 0.5);
+        const xTable = W / 2 + (sxScreen - W / 2) / best.k;
+        slots[b.id] = { x: xTable, y: yTable };
+        b.slotX = xTable; b.slotY = yTable; b.rackR = best.r; b.r = best.r;
+      }
+      cursor += 2 * best.Rp + TAG_GAP + best.rowTagH[ri] + best.gap;
+    });
+    const markSize = (best.Rp * 2).toFixed(1) + 'px';
+    for (const b of list) {
+      if (b.mark) { b.mark.style.width = markSize; b.mark.style.height = markSize; }
+    }
+    return { slots, r: best.r };
+  }
+
+  function playAreaChanged() {
+    const m = measurePlayArea();
+    world.W = W; world.H = m.floorY;
+    ground.scale.set(W * 1.5, H * 1.5, 1);
+    return m;
+  }
+
   function layout(first) {
     const oW = W || 1, oH = H || 1;
     W = window.innerWidth; H = window.innerHeight;
-    baseR = clamp(0.04 * Math.min(W, H) + 13, 27, 44);
+    baseR = clamp(0.04 * Math.min(W, H) + 13, 27, 44); // the lettering keeps its old size
     letterH = baseR * 1.02;
     const holeR = baseR * 1.42;
     root.style.setProperty('--hole', (holeR * 2).toFixed(1) + 'px');
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 2 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(W, H, false);
     D = 1.12 * Math.max(W, H);
     camera.fov = (2 * Math.atan(H / 2 / D) * 180) / Math.PI;
@@ -306,7 +572,6 @@ function boot() {
     const sc = key.shadow.camera;
     sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.near = L * 0.2; sc.far = L * 2.2;
     sc.updateProjectionMatrix();
-    ground.scale.set(W * 1.5, H * 1.5, 1);
 
     // letters
     for (const m of letters.children) m.geometry.dispose();
@@ -336,84 +601,69 @@ function boot() {
       }
     });
     world.setPolys(polys);
-    world.W = W; world.H = H;
+    playAreaChanged();
 
     const st = document.querySelector('.stop').getBoundingClientRect();
     world.hole = { x: st.left + st.width / 2, y: st.top + st.height / 2, r: st.width / 2 };
     lid.position.set(world.hole.x - W / 2, H / 2 - world.hole.y, 0.2);
     lid.scale.setScalar(world.hole.r * 1.01);
 
-    root.style.setProperty('--tag-scale', String(Math.min(1, 11 / balls.length)));
-    const [topRow, botRow] = splitRows();
-    balls.forEach((b, i) => { if (b.li) b.li.style.setProperty('--cols', String(topRow.includes(i) ? Math.max(1, topRow.length) : Math.max(1, botRow.length))); });
-    for (const b of balls) {
-      b.r = baseR * b.k.scale;
-      if (b.mark) { b.mark.style.width = b.mark.style.height = (b.r * 2).toFixed(1) + 'px'; }
-    }
-    measureTags();
-    if (first || !loaded) placeInitial();
-    else {
+    const inRoll = !!(trans && !trans.reduced);
+    const inFade = balls.some((b) => b.state === 'fadeIn' || b.state === 'fadeOut');
+    if (first || !loaded) {
+      computeRackLayout(rackIndex);
+      placeInitial();
+    } else if (inRoll) {
+      computeRackLayout(rackIndex);
+      for (const b of rackBalls(rackIndex)) {
+        if (b.state === 'incoming') { /* the spring retargets to the new slot */ }
+        if (b.state === 'standby') { b.x = b.slotX; b.y = b.slotY; }
+      }
+    } else if (inFade) {
+      computeRackLayout(rackIndex);
       for (const b of balls) {
+        if (b.state === 'fadeIn') { b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y; }
+      }
+    } else {
+      computeRackLayout(rackIndex);
+      syncWorld();
+      for (const b of rackBalls(rackIndex)) {
         if (b.state === 'sunk' || b.state === 'sinking') { b.x = world.hole.x; b.y = world.hole.y; continue; }
+        if (b.state === 'wait') { b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y; continue; }
+        if (!b.built || !PHYS.has(b.state)) continue;
         b.x *= W / oW; b.y *= H / oH;
+        b.x = clamp(b.x, b.r + 2, W - b.r - 2);
+        b.y = clamp(b.y, b.r + 2, Math.max(b.r + 2, world.H - b.r - 2));
         [b.x, b.y] = world.findFree(b.x, b.y, b.r, b);
         b.px = b.x; b.py = b.y;
       }
     }
     for (const b of balls) b.anchored = false;
+    refreshMarkers();
+    clampCue();
+    if (!cue.dragging) cue.target = markers[rackIndex] ? markers[rackIndex].x : 0;
+    if (reduce) cue.x = cue.target;
+    cue.y = markers[0] ? markers[0].y : 0;
+    positionCueBall();
     updateTags();
     wake();
   }
 
-  // portrait: short names share the fuller top row and long ones the bottom row
-  function splitRows() {
-    const half = Math.ceil(balls.length / 2);
-    const byLen = balls.map((b, i) => i).sort((a, c) => balls[a].project.name.length - balls[c].project.name.length);
-    return [byLen.slice(0, half).sort((a, c) => a - c), byLen.slice(half).sort((a, c) => a - c)];
-  }
-
   function placeInitial() {
-    // the open felt below the letters
-    let bottom = 0;
-    document.querySelectorAll('.glyph, .stop').forEach((el) => {
-      const rc = el.getBoundingClientRect();
-      bottom = Math.max(bottom, rc.bottom);
-    });
-    const foot = document.querySelector('.foot').getBoundingClientRect();
-    const portrait = H > W;
-    const measuredTagH = Math.max(0, ...balls.map((b) => b.th || 0));
-    const tagH = portrait ? Math.max(34, measuredTagH) : Math.max(46, measuredTagH);
-    const y0 = bottom + baseR * 1.35, y1 = Math.max(y0 + baseR, foot.top - baseR - tagH - 24);
-    const n = balls.length;
-    const [topRow, botRow] = splitRows();
-    // landscape: each ball gets a slot as wide as its label, so no label covers a neighbour's
-    const widths = balls.map((b) => Math.max(b.r * 2, b.li ? b.li.offsetWidth : 0));
-    const gap = Math.min(40, (W - 48 - widths.reduce((a, w) => a + w, 0)) / Math.max(1, n - 1));
-    let edge = (W - widths.reduce((a, w) => a + w, 0) - gap * (n - 1)) / 2;
-    const slots = widths.map((w) => { const c = edge + w / 2; edge += w + gap; return c; });
-    balls.forEach((b, i) => {
-      let x, y;
-      if (portrait) {
-        // two tidy rows, each with room for its labels; short names share the fuller row
-        const top = topRow.indexOf(i), bot = botRow.indexOf(i);
-        const row = top < 0 ? 1 : 0, cnt = row ? botRow.length : topRow.length, col = row ? bot : top;
-        const cw = (W - 12) / cnt;
-        x = 6 + cw * (col + 0.5);
-        const gap = Math.min(baseR * 2 + tagH + 16, y1 - y0);
-        const slack = Math.max(0, y1 - y0 - gap) * 0.5;
-        y = y0 + slack + (row ? gap : 0);
-      } else {
-        const fy = [0.25, 0.86, 0.5, 0.74, 0.22, 0.92, 0.2, 0.88, 0.5][i % 9];
-        x = slots[i]; y = y0 + (y1 - y0) * fy;
-      }
-      [b.x, b.y] = world.findFree(clamp(x, b.r + 4, W - b.r - 4), clamp(y, b.r + 4, H - b.r - 4), b.r, b);
-      b.px = b.x; b.py = b.y;
-      b.state = 'wait'; b.delay = Infinity; // released by finish()
-    });
+    for (const b of balls) {
+      const inRackNow = inRack(b.id);
+      b.active = inRackNow;
+      if (!inRackNow) { hideBall(b); continue; }
+      b.state = 'wait'; b.delay = Infinity;
+      b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
+      b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0; b.air = false; b.landed = false;
+      b.sq = b.sqv = b.sz = b.szv = b.rest = 0; b.lift = 0;
+      if (b.built) { b.vis.group.visible = false; b.blob.visible = false; }
+    }
   }
 
   function measureTags() {
-    for (const b of balls) if (b.li) { b.tw = b.li.offsetWidth; b.th = b.li.offsetHeight; }
+    for (const b of balls) if (b.li && !b.li.hidden && b.active) { b.tw = b.li.offsetWidth; b.th = b.li.offsetHeight; }
   }
 
   /* ---------- selection, tags ---------- */
@@ -421,7 +671,8 @@ function boot() {
   function refreshTags() {
     for (const b of balls) {
       if (!b.li) continue;
-      const open = b.state !== 'sunk' && b.state !== 'sinking' && (selected === b || hovered === b || focused === b);
+      const live = b.active && !b.li.hidden && (b.state === 'free' || b.state === 'held');
+      const open = live && (selected === b || hovered === b || focused === b);
       if (open !== b.open) { b.open = open; b.anchored = false; b.li.classList.toggle('is-open', open); }
     }
     measureTags();
@@ -458,32 +709,204 @@ function boot() {
   };
 
   function updateTags() {
+    const floorLimit = Math.max(40, area.floor - 4);
+    const live = [];
     for (const b of balls) {
       if (!b.li) continue;
+      const shown = b.active && !b.li.hidden;
       const gone = b.state === 'sinking' || b.state === 'sunk';
-      if (gone !== b.gone) { b.gone = gone; b.li.classList.toggle('is-gone', gone); }
-      if (b.open && b.anchored) continue; // an open card stays where it opened
+      if (gone !== !!b.gone) { b.gone = gone; b.li.classList.toggle('is-gone', gone); }
+      if (!shown) continue;
+      if (!(b.state === 'free' || b.state === 'held' || b.state === 'wait' || b.state === 'sinking' || b.state === 'sunk')) continue;
+      if (b.open && b.anchored) {
+        live.push({ b, x: b.lx, y: b.ly, w: b.tw, h: b.th, movable: false });
+        continue;
+      }
       if (b.open) b.anchored = true;
       const [sx, sy, sr] = project(b);
-      let x = clamp(sx - b.tw / 2, 6, Math.max(6, W - b.tw - 6));
-      let y = sy + sr + 9;
-      if (y + b.th > H - 6) y = sy - sr - 9 - b.th;
-      x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2;
-      // (lx, ly) is the label's place on screen. Not to be confused with (tx, ty), the drag target.
+      let x = clamp(sx - b.tw / 2, 4, Math.max(4, W - b.tw - 4));
+      let y = sy + sr + TAG_GAP;
+      if (y + b.th > floorLimit) y = sy - sr - TAG_GAP - b.th;
+      y = clamp(y, 4, Math.max(4, floorLimit - b.th));
+      b.nl_x = x; b.nl_y = y;
+      live.push({ b, x, y, w: b.tw, h: b.th, movable: true });
+    }
+    // resolve overlaps with a light relaxation, keeping open anchored cards fixed
+    const pad = 3;
+    const clampRect = (r) => {
+      r.x = clamp(r.x, 4, Math.max(4, W - r.w - 4));
+      r.y = clamp(r.y, 4, Math.max(4, floorLimit - r.h));
+    };
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (let i = 0; i < live.length; i++) {
+        for (let j = i + 1; j < live.length; j++) {
+          const A = live[i], B = live[j];
+          const ox = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x);
+          const oy = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+          if (ox <= -pad || oy <= -pad) continue;
+          if (!A.movable && !B.movable) continue;
+          const needX = ox + pad, needY = oy + pad;
+          let dx = 0, dy = 0;
+          if (needX < needY) dx = needX; else dy = needY;
+          if (A.movable && B.movable) { dx /= 2; dy /= 2; A.x -= dx; A.y -= dy; B.x += dx; B.y += dy; }
+          else if (A.movable) { A.x -= dx; A.y -= dy; }
+          else { B.x += dx; B.y += dy; }
+          clampRect(A); clampRect(B);
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    for (const r of live) {
+      if (!r.movable) continue;
+      const b = r.b;
+      const x = Math.round(r.x * 2) / 2, y = Math.round(r.y * 2) / 2;
       if (x !== b.lx || y !== b.ly) { b.lx = x; b.ly = y; b.li.style.transform = `translate3d(${x}px,${y}px,0)`; }
     }
   }
 
+  /* ---------- visible ball helpers and fades ---------- */
+  function applyFade(b, a) {
+    b.fade = a;
+    if (!b.vis || !b.vis.group) return;
+    if (a >= 0.999) {
+      if (b.faded) {
+        for (const m of b.mats || []) {
+          m.transparent = m.userData.__t; m.opacity = m.userData.__o; m.depthWrite = m.userData.__d; m.needsUpdate = true;
+        }
+        b.faded = false; b.mats = null;
+      }
+      if (b.built) b.vis.group.visible = true;
+      return;
+    }
+    if (!b.built) return;
+    if (a <= 0.001) { b.vis.group.visible = false; return; }
+    if (!b.faded) {
+      const mats = [];
+      b.vis.group.traverse((o) => {
+        if (!o.isMesh) return;
+        const arr = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of arr) {
+          if (!mats.includes(m)) {
+            if (m.userData.__t === undefined) { m.userData.__t = m.transparent; m.userData.__o = m.opacity; m.userData.__d = m.depthWrite; }
+            mats.push(m);
+          }
+        }
+      });
+      for (const m of mats) { m.transparent = true; m.depthWrite = false; m.needsUpdate = true; }
+      b.mats = mats; b.faded = true;
+    }
+    for (const m of b.mats) m.opacity = (m.userData.__o ?? 1) * a;
+    b.vis.group.visible = true;
+  }
+  function hideBall(b) {
+    b.state = 'hidden';
+    b.active = false;
+    b.vx = b.vy = 0; b.z = 0; b.vz = 0; b.air = false; b.dragging = false; b.open = false; b.anchored = false;
+    b.landed = false; b.gone = false;
+    b.px = b.x; b.py = b.y;
+    if (b.built) {
+      applyFade(b, 1);
+      b.vis.group.visible = false;
+      b.blob.visible = false;
+    }
+    if (b.li) { b.li.classList.remove('is-open', 'is-in', 'is-gone'); b.li.inert = true; }
+  }
+  function showAtSlot(b) {
+    b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
+    b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0; b.air = false; b.dragging = false; b.open = false; b.anchored = false;
+    b.rest = 0; b.sq = b.sqv = b.sz = b.szv = 0; b.lift = 0; b.enterT = 0;
+    b.fade = 1; applyFade(b, 1);
+    if (b.built) { b.vis.group.visible = true; b.blob.visible = true; }
+    b.state = 'free'; b.landed = true;
+    if (b.li) { b.li.classList.add('is-in'); b.li.classList.remove('is-gone'); b.li.inert = false; }
+  }
+
+  /* ---------- rail markers and the 3D cue ball ---------- */
+  function refreshMarkers() {
+    if (!railEl) { markers = []; return; }
+    markers = rackBtns.map((btn) => {
+      const d = btn.querySelector('.diamond').getBoundingClientRect();
+      return { x: d.left + d.width / 2, y: d.top + d.height / 2 };
+    });
+  }
+  function nearestMarker(x) {
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < markers.length; i++) {
+      const d = Math.abs(x - markers[i].x);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+  function clampCue() {
+    if (!markers.length) return;
+    const lo = Math.min(...markers.map((m) => m.x)) - 10;
+    const hi = Math.max(...markers.map((m) => m.x)) + 10;
+    cue.x = clamp(cue.x, lo, hi);
+  }
+  function positionCueBall() {
+    if (!cueVis || !W || !D) return;
+    const R = cue.screenR;
+    const s = (R * D) / (D + R);
+    const k = D / (D - s);
+    cueVis.group.position.set((cue.x - W / 2) / k, (H / 2 - cue.y) / k, s);
+    cueVis.group.scale.setScalar(s);
+    const dx = cue.x - cue.lastX;
+    cue.lastX = cue.x;
+    if (Math.abs(dx) > 0.001) {
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx / Math.max(4, R));
+      cueVis.core.quaternion.premultiply(q);
+    }
+  }
+  function stepCue(dt) {
+    if (cue.dragging) return;
+    if (reduce) { cue.x = cue.target; cue.vx = 0; cue.lastX = cue.x; return; }
+    const k = 200, c = 21;
+    const ax = (cue.target - cue.x) * k - cue.vx * c;
+    cue.vx += ax * dt;
+    cue.x += cue.vx * dt;
+    if (Math.abs(cue.target - cue.x) < 0.25 && Math.abs(cue.vx) < 2.5) { cue.x = cue.target; cue.vx = 0; }
+  }
+  function updateRailUI() {
+    rackBtns.forEach((b, i) => {
+      const on = i === rackIndex;
+      b.setAttribute('aria-pressed', String(on));
+      if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      b.classList.toggle('is-pending', i === cue.pending);
+    });
+  }
+  function announceRack() {
+    if (!rackLive) return;
+    const names = rackIds().map((id) => byId[id].project.name).join(', ');
+    rackLive.textContent = `Rack: ${RACKS[rackIndex].name}. ${names}.`;
+  }
+
+  railEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const step = e.key === 'ArrowLeft' ? -1 : 1;
+    const target = clamp(rackIndex + step, 0, RACKS.length - 1);
+    if (target === rackIndex) return;
+    const wasBtn = document.activeElement && document.activeElement.classList.contains('rackbtn');
+    goRack(target);
+    if (wasBtn && rackBtns[target]) rackBtns[target].focus({ preventScroll: true });
+  });
+
   /* ---------- what each ball does when poked ---------- */
-  let ringT = 0, ringWait = reduce ? Infinity : 7;
+  let ringT = 0, phoneTimer = 0;
   // A click never moves a ball. Each one just acknowledges it in its own way.
   function poke(b) {
     wake();
     if (b.kind === 'clay') { b.szv = 0; b.sz = 0.2; audio.hit('clay', 0.6); }
-    else if (b.kind === 'phone') { if (ringT > 0) { ringT = 0; ringWait = 16; phone.jx = 0; } emitArc(b.x, b.y, b.r * 1.1); }
+    else if (b.kind === 'phone') { if (ringT > 0) { ringT = 0; phone.jx = 0; } emitArc(b.x, b.y, b.r * 1.1); }
     else if (b.kind === 'ledger') stamp(b.x + b.r * 0.9, b.y + b.r * 0.9);
     else if (b.kind === 'mirror') b.spin = 5;
     else if (b.kind === 'platter') b.spin = 40;
+    else if (b.kind === 'hummlings') { b.szv = 0; b.sz = 0.13; audio.hit('hummlings', 0.6); }
+    else if (b.kind === 'groundwork') { audio.hit('groundwork', 0.6); emitArc(b.x, b.y, b.r * 1.1); }
+    else if (b.kind === 'skylore') { b.spin = 7; audio.hit('skylore', 0.5); emitArc(b.x, b.y, b.r * 1.1); }
     else emitArc(b.x, b.y, b.r * 1.1);
   }
 
@@ -495,7 +918,7 @@ function boot() {
     if (other) audio.hit(other.kind, v * 0.8);
     const ang = Math.atan2(-ny, nx);
     for (const t of other ? [b, other] : [b]) {
-      const amt = t.kind === 'clay' ? Math.min(0.34, s / 2400) : t.kind === 'yuzu' ? Math.min(0.13, s / 6000) : Math.min(0.035, s / 20000);
+      const amt = t.kind === 'clay' ? Math.min(0.34, s / 2400) : t.kind === 'yuzu' ? Math.min(0.13, s / 6000) : t.kind === 'hummlings' ? Math.min(0.16, s / 5000) : Math.min(0.035, s / 20000);
       if (amt > Math.abs(t.sq)) { t.sq = amt; t.sqv = 0; t.sqa = ang; }
       if (t.kind === 'ledger' && s > 260) stamp(px + (t === b ? nx : -nx) * t.r * 0.25, py + (t === b ? ny : -ny) * t.r * 0.25);
       if (t.kind === 'mirror') t.spin += (Math.random() - 0.5) * 1.5;
@@ -504,7 +927,7 @@ function boot() {
   world.onLand = (b, impact) => {
     wake();
     audio.hit(b.kind, impact / 2600);
-    const a = b.kind === 'clay' ? 0.3 : b.kind === 'yuzu' ? 0.12 : 0.04;
+    const a = b.kind === 'clay' ? 0.3 : b.kind === 'yuzu' ? 0.12 : b.kind === 'hummlings' ? 0.11 : 0.04;
     b.sz = Math.max(b.sz, a * Math.min(1, impact / 1800));
     if (!b.landed) { b.landed = true; b.li && b.li.classList.add('is-landed'); }
     if (b.kind === 'ledger' && impact > 900) stamp(b.x + b.r, b.y + b.r * 0.7);
@@ -547,7 +970,8 @@ function boot() {
     }
     if (!best) best = [0, 0];
     b.vx = best[0]; b.vy = best[1];
-    b.vis.group.visible = true; b.blob.visible = true;
+    if (b.built) { b.vis.group.visible = true; b.blob.visible = true; }
+    syncWorld();
     wake();
   }
   document.getElementById('toastStay').addEventListener('click', cancelSink);
@@ -557,19 +981,228 @@ function boot() {
     window.location.assign(url);
   }
 
+  /* ---------- rack changes ---------- */
+  let trans = null; // normal roll transition: { target, dir, phase: 'out' | 'in', timer }
+  let swipe = null;
+
+  function clearInteraction() {
+    if (grab) {
+      if (grab.b) { grab.b.dragging = false; if (grab.b.state === 'held') grab.b.state = 'free'; }
+      grab = null;
+    }
+    swipe = null;
+    cue.dragging = false; cue.pointerId = null; cue.pending = -1; cue.vx = 0;
+    root.style.cursor = '';
+    if (world.sinking) cancelSink();
+    clearTimeout(closeTimer); closeTimer = 0; clearTimeout(switchTimer); switchTimer = 0; switchTo = null;
+    if (selected) selected = null;
+    if (hovered) hovered = null;
+    if (focused) focused = null;
+    if (document.activeElement instanceof HTMLElement && document.activeElement.closest && document.activeElement.closest('.proj')) document.activeElement.blur();
+    for (const b of balls) {
+      if (b.open) { b.open = false; b.anchored = false; b.li && b.li.classList.remove('is-open'); }
+    }
+  }
+
+  function goRack(index, opts = {}) {
+    if (index < 0 || index >= RACKS.length) { snapCueToRack(); return; }
+    if (!loaded || dead) return;
+    if (index === rackIndex) { snapCueToRack(); return; }
+    const prev = rackIndex;
+    const dir = index > prev ? 1 : -1;
+    clearInteraction();
+    const nextIds = rackIds(index);
+    ensureBuilt(nextIds);
+    rackIndex = index;
+    if (!opts.fromHistory) writeRackHash(index, 'push');
+
+    // Work out the new rack before touching the old one.
+    const lay = computeRackLayout(index);
+    for (const b of balls) {
+      const keep = nextIds.includes(b.id);
+      if (b.li) {
+        if (keep) {
+          b.li.hidden = false;
+          b.li.classList.remove('is-in', 'is-open', 'is-gone');
+          b.li.inert = true;
+        } else {
+          b.li.hidden = true;
+          b.li.classList.remove('is-in', 'is-open', 'is-gone');
+          b.li.inert = true;
+        }
+      }
+      if (keep) {
+        b.active = true;
+        b.r = lay.r; b.rackR = lay.r;
+        b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0; b.air = false; b.dragging = false;
+        b.landed = false; b.open = false; b.anchored = false;
+        b.rest = 0; b.sq = b.sqv = b.sz = b.szv = 0; b.lift = 0; b.enterT = 0;
+        b.fade = 1;
+        if (reduce) {
+          b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
+          b.state = 'fadeIn'; b.fade = 0;
+          if (b.built) { b.blob.visible = true; applyFade(b, 0); b.q.copy(b.q0 || b.q); b.vis.core.quaternion.copy(b.q); }
+          if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+        } else {
+          b.state = 'standby';
+          b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
+          if (b.built) { applyFade(b, 1); b.vis.group.visible = false; b.blob.visible = false; }
+        }
+      } else {
+        b.active = false;
+        const wasVisible = b.built && b.vis && b.vis.group.visible && !['hidden', 'standby', 'wait'].includes(b.state);
+        if (reduce) {
+          if (wasVisible) {
+            b.state = 'fadeOut'; b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0; b.air = false; b.dragging = false;
+            b.fade = b.fade == null ? 1 : b.fade;
+            applyFade(b, b.fade); b.blob.visible = true;
+          } else hideBall(b);
+        } else if (wasVisible) {
+          b.state = 'leaving';
+          b.exitDir = -dir; b.leavingDir = -dir;
+          b.vx = -dir * (1800 + Math.random() * 260);
+          b.vy = (Math.random() - 0.5) * 180;
+          b.z = 0; b.vz = 0; b.air = false; b.dragging = false;
+          applyFade(b, 1); b.vis.group.visible = true; b.blob.visible = true;
+        } else {
+          hideBall(b);
+        }
+      }
+    }
+    updateRailUI();
+    announceRack();
+    refreshMarkers();
+    cue.target = markers[rackIndex] ? markers[rackIndex].x : cue.target;
+    cue.y = markers[0] ? markers[0].y : cue.y;
+    clampCue();
+    if (reduce) cue.x = cue.target;
+    if (reduce) {
+      trans = null;
+      updateTags();
+      wake();
+      positionCueBall();
+      return;
+    }
+    const anyLeaving = balls.some((b) => b.state === 'leaving');
+    trans = { target: index, dir, phase: 'out', timer: 0 };
+    if (!anyLeaving) spawnIncoming();
+    syncWorld();
+    updateTags();
+    wake();
+  }
+
+  function snapCueToRack() {
+    cue.target = markers[rackIndex] ? markers[rackIndex].x : cue.target;
+    if (reduce) cue.x = cue.target;
+    updateRailUI();
+    wake();
+  }
+
+  function spawnIncoming() {
+    if (!trans) return;
+    const ids = rackIds(trans.target);
+    ensureBuilt(ids);
+    const list = ids.map((id) => byId[id]);
+    const minSlotX = Math.min(...list.map((b) => b.slotX));
+    const maxR = Math.max(...list.map((b) => b.r));
+    const shift = W - minSlotX + maxR + 60;
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    for (const b of list) {
+      b.active = true; b.state = 'incoming'; b.enterT = 0;
+      b.x = b.slotX + trans.dir * shift; b.y = b.slotY;
+      b.px = b.x; b.py = b.y;
+      // Rolling in turns the ball by the distance it travels; choose the starting
+      // orientation so its painted face rolls round to the front at its slot.
+      if (b.built && b.q0) {
+        const qTotal = new THREE.Quaternion().setFromAxisAngle(yAxis, (b.slotX - b.x) / b.r);
+        b.q.copy(qTotal.invert()).multiply(b.q0);
+        b.vis.core.quaternion.copy(b.q);
+      }
+      b.vx = -trans.dir * 280; b.vy = 0;
+      b.z = 0; b.vz = 0; b.air = false; b.dragging = false; b.landed = false;
+      b.fade = 1; applyFade(b, 1);
+      b.vis.group.visible = true; b.blob.visible = true;
+    }
+    trans.phase = 'in'; trans.timer = 0;
+    syncWorld();
+    wake();
+  }
+
+  function updateTransition(dt) {
+    if (!trans) return;
+    trans.timer += dt;
+    if (trans.phase === 'out') {
+      let any = false;
+      for (const b of balls) {
+        if (b.state !== 'leaving') continue;
+        if (b.x < -b.r - 60 || b.x > W + b.r + 60) hideBall(b);
+        else any = true;
+      }
+      if (!any || trans.timer > 0.9) {
+        for (const b of balls) if (b.state === 'leaving') hideBall(b);
+        spawnIncoming();
+      }
+      return;
+    }
+    for (const b of rackBalls(trans.target)) {
+      if (b.state !== 'incoming') continue;
+      b.enterT += dt;
+      const near = Math.hypot(b.x - b.slotX, b.y - b.slotY);
+      const sp = Math.hypot(b.vx, b.vy);
+      if ((b.enterT > 0.45 && near < 4 && sp < 45) || b.enterT > 0.95) {
+        b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
+        b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0; b.air = false;
+        b.state = 'free'; b.landed = true; b.enterT = 0;
+        b.rest = 0; b.sq = b.sqv = b.sz = b.szv = 0; b.lift = 0;
+        if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+      }
+    }
+    if (!balls.some((b) => b.active && b.state === 'incoming')) {
+      trans = null;
+      syncWorld();
+      updateTags();
+      wake(0.4);
+    }
+  }
+
+  function updateFades(dt) {
+    let any = false;
+    for (const b of balls) {
+      if (b.state === 'fadeOut') {
+        any = true;
+        const a = Math.max(0, b.fade - dt / 0.2);
+        applyFade(b, a);
+        if (a <= 0) hideBall(b);
+      } else if (b.state === 'fadeIn') {
+        any = true;
+        const a = Math.min(1, b.fade + dt / 0.2);
+        applyFade(b, a);
+        if (a >= 1) {
+          b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
+          b.state = 'free'; b.landed = true; b.fade = 1;
+          if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+        }
+      }
+    }
+    if (any) syncWorld();
+    return any;
+  }
+
   /* ---------- input ---------- */
   let grab = null, lastGesture = -1e9;
   function pick(px, py) {
     let best = null, bd = Infinity;
     const slop = coarse ? 8 : 2;
     for (const b of balls) {
-      if (b.state === 'wait' || b.state === 'sinking' || b.state === 'sunk') continue;
+      if (!b.active || !b.built) continue;
+      if (b.state !== 'free') continue;
       const [sx, sy, sr] = project(b);
       const d = Math.hypot(px - sx, py - sy);
       if (d < sr + slop && d < bd) { bd = d; best = b; }
     }
     if (best) return best;
     if (marble && Math.hypot(px - marblePos.x, py - marblePos.y) < marblePos.r + 8) return 'marble';
+    if (cueVis && Math.hypot(px - cue.x, py - cue.y) < Math.max(cue.screenR + 8, 22)) return 'cue';
     return null;
   }
   const toTable = (b, px, py) => {
@@ -579,13 +1212,37 @@ function boot() {
 
   window.addEventListener('pointerdown', (e) => {
     if (e.button || dead || playing()) return;
+    const el = e.target instanceof Element ? e.target : null;
+    if (el && el.closest('.all, .foot, .toast')) return;
     wake();
-    const onCard = e.target instanceof Element && e.target.closest('.proj.is-open, .toast');
-    const hit = onCard ? null : pick(e.clientX, e.clientY);
+    const onCard = el && el.closest('.proj.is-open');
+    let hit = null;
+    if (!onCard) {
+      // The cue ball sits over the rail's diamond; a name is still a name.
+      if (!(el && el.closest('.rackname'))) hit = pick(e.clientX, e.clientY);
+    }
+    if (hit === 'cue') {
+      if (grab) return;
+      e.preventDefault();
+      lastGesture = performance.now();
+      grab = { cue: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, t: lastGesture, moved: false };
+      cue.dragging = true; cue.pointerId = e.pointerId; cue.moved = false; cue.vx = 0;
+      refreshMarkers();
+      cue.y = markers[0] ? markers[0].y : cue.y;
+      clampCue();
+      updateRailUI();
+      return;
+    }
     if (!hit) {
-      if (!(e.target instanceof Element && e.target.closest('.proj, .toast'))) { // a click elsewhere closes any card
-        clearTimeout(closeTimer); closeTimer = 0; hovered = null; selected = null; refreshTags();
+      if (el && el.closest('.proj, .toast, .rail, button, a')) {
+        // a click on a label or control is theirs; still close an open card if it was elsewhere
+        if (!(el.closest('.proj'))) {
+          clearTimeout(closeTimer); closeTimer = 0; hovered = null; selected = null; refreshTags();
+        }
+        return;
       }
+      clearTimeout(closeTimer); closeTimer = 0; hovered = null; selected = null; refreshTags();
+      if (!swipe) swipe = { id: e.pointerId, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false };
       return;
     }
     if (grab) return;
@@ -598,6 +1255,7 @@ function boot() {
     // until the pointer has actually travelled (see pointermove).
     hit.state = 'held'; hit.tx = hit.x; hit.ty = hit.y; hit.vx = 0; hit.vy = 0; hit.dragging = false;
     root.style.cursor = 'grabbing';
+    syncWorld();
   }, { capture: true });
   // stop the browser starting a text selection / link drag underneath a ball
   window.addEventListener('mousedown', (e) => { if (grab) e.preventDefault(); }, { capture: true });
@@ -606,6 +1264,19 @@ function boot() {
   window.addEventListener('pointermove', (e) => {
     if (grab && e.pointerId === grab.id) {
       if (grab.marble) return;
+      if (grab.cue) {
+        const rect = railEl.getBoundingClientRect();
+        const nx = clamp(e.clientX, rect.left + 16, rect.right - 16);
+        if (Math.abs(nx - grab.sx) > 1 || Math.abs(e.clientY - grab.sy) > 1) grab.moved = true;
+        cue.x = nx; cue.vx = 0; cue.moved = grab.moved;
+        cue.y = markers[0] ? markers[0].y : cue.y;
+        clampCue();
+        positionCueBall();
+        const near = nearestMarker(cue.x);
+        if (near !== cue.pending) { cue.pending = near; updateRailUI(); }
+        wake();
+        return;
+      }
       const b = grab.b;
       if (!grab.moved && Math.hypot(e.clientX - grab.sx, e.clientY - grab.sy) > (e.pointerType === 'mouse' ? 6 : 10)) {
         grab.moved = true; b.dragging = true; // now it is a drag: close its card and pick it up
@@ -617,32 +1288,72 @@ function boot() {
       }
       if (grab.moved) {
         const [tx, ty] = toTable(b, e.clientX, e.clientY);
-        b.tx = clamp(tx + grab.ox, b.r, W - b.r); b.ty = clamp(ty + grab.oy, b.r, H - b.r);
+        b.tx = clamp(tx + grab.ox, b.r, W - b.r); b.ty = clamp(ty + grab.oy, b.r, Math.max(b.r, world.H - b.r));
       }
       wake();
       return;
     }
+    if (swipe && swipe.id === e.pointerId) {
+      if (Math.hypot(e.clientX - swipe.sx, e.clientY - swipe.sy) > 8) swipe.moved = true;
+      return;
+    }
     if (e.pointerType === 'mouse' && !grab && !playing()) {
-      const card = e.target instanceof Element && e.target.closest('.proj.is-open');
+      const el = e.target instanceof Element ? e.target : null;
+      if (el && el.closest('.all, .foot')) { root.style.cursor = ''; return; }
+      const card = el && el.closest('.proj.is-open');
       if (card) { // reading the card: it stays
         root.style.cursor = '';
         clearTimeout(closeTimer); closeTimer = 0; clearTimeout(switchTimer); switchTimer = 0; switchTo = null;
         return;
       }
       const hit = pick(e.clientX, e.clientY);
-      const hb = hit && hit !== 'marble' ? hit : null;
-      root.style.cursor = hit === 'marble' ? 'pointer' : hb ? 'grab' : '';
+      const hb = hit && hit !== 'marble' && hit !== 'cue' ? hit : null;
+      root.style.cursor = hit === 'cue' ? 'grab' : hit === 'marble' ? 'pointer' : hb ? 'grab' : '';
       hoverMove(hb, e.clientX, e.clientY);
       wake();
     }
   }, { passive: true });
 
+  // Vertical panning is left to the page; only a grabbed ball/cue or a clear sideways swipe is ours.
+  window.addEventListener('touchmove', (e) => {
+    if (grab) { e.preventDefault(); return; }
+    if (swipe && swipe.moved) {
+      const t = e.touches && e.touches[0];
+      if (!t) return;
+      const dx = t.clientX - swipe.sx, dy = t.clientY - swipe.sy;
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) e.preventDefault();
+    }
+  }, { passive: false });
+
   function release(e, cancelled) {
+    if (swipe && e.pointerId === swipe.id && !grab) {
+      const sw = swipe;
+      swipe = null;
+      lastGesture = performance.now();
+      if (cancelled) return;
+      const dx = e.clientX - sw.sx, dy = e.clientY - sw.sy;
+      if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+        const target = clamp(rackIndex + (dx < 0 ? 1 : -1), 0, RACKS.length - 1);
+        if (target !== rackIndex) goRack(target);
+      }
+      return;
+    }
     if (!grab || e.pointerId !== grab.id) return;
     const g = grab;
     grab = null;
     lastGesture = performance.now();
     root.style.cursor = '';
+    if (g.cue) {
+      cue.dragging = false; cue.pointerId = null;
+      const near = nearestMarker(cue.x);
+      cue.pending = -1;
+      updateRailUI();
+      if (!cancelled) {
+        if (near !== rackIndex) goRack(near);
+        else snapCueToRack();
+      } else snapCueToRack();
+      return;
+    }
     if (g.marble) {
       if (!cancelled && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < 10) go('desktop.html');
       return;
@@ -662,13 +1373,15 @@ function boot() {
     }
     if (cancelled) return;
     if (world.hole && Math.hypot(b.x - world.hole.x, b.y - world.hole.y) < world.hole.r * 0.8) world.capture(b);
+    wake();
   }
   document.addEventListener('mouseleave', () => { if (hovered && !closeTimer) closeTimer = setTimeout(() => setHover(null), HOVER_CLOSE_MS); });
   window.addEventListener('pointerup', (e) => release(e, false));
   window.addEventListener('pointercancel', (e) => release(e, true));
-  // a tap on a ball must not also click whatever chalk lies beneath it
+  // a tap on a ball must not also click whatever chalk lies beneath it (touch clicks have detail 0)
   window.addEventListener('click', (e) => {
-    if (e.detail !== 0 && performance.now() - lastGesture < 500) { e.preventDefault(); e.stopPropagation(); }
+    const touchClick = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if (performance.now() - lastGesture < 500 && (e.detail !== 0 || touchClick)) { e.preventDefault(); e.stopPropagation(); }
   }, { capture: true });
   window.addEventListener('contextmenu', (e) => { if (grab) e.preventDefault(); });
 
@@ -687,6 +1400,7 @@ function boot() {
   }
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || playing()) return;
+    if (allList && allList.classList.contains('is-open')) { setAllOpen(false); return; }
     if (world.sinking) { cancelSink(); return; }
     clearTimeout(closeTimer); closeTimer = 0;
     hovered = null; selected = null;
@@ -742,7 +1456,26 @@ function boot() {
   const STEP = 1 / 120;
   const playing = () => root.classList.contains('playing'); // the game in game/ is over the table
   let last = 0, acc = 0, raf = 0, awakeUntil = 0, clock = 0, running = false;
-  function wake(sec = 22) { awakeUntil = Math.max(awakeUntil, performance.now() + sec * 1000); }
+  function wake(sec = 0.5) { awakeUntil = Math.max(awakeUntil, performance.now() + sec * 1000); }
+
+  function busy() {
+    if (trans || grab || world.sinking) return true;
+    for (const b of balls) {
+      if (b.state === 'wait' || b.state === 'leaving' || b.state === 'incoming' || b.state === 'fadeIn' || b.state === 'fadeOut' || b.state === 'held' || b.state === 'sinking') return true;
+      if (b.state === 'free' && b.built) {
+        if (b.air || b.z > 0.001 || Math.abs(b.vz) > 1 || Math.hypot(b.vx, b.vy) > 0.4) return true;
+        if (Math.abs(b.sq) > 0.002 || Math.abs(b.sqv) > 0.6 || Math.abs(b.sz) > 0.002 || Math.abs(b.szv) > 0.6) return true;
+        if (b.kind === 'mirror' && !reduce && Math.abs(b.spin - 0.22) > 0.3) return true;
+        if (b.kind === 'platter' && Math.abs(b.spin) > 0.3) return true;
+      }
+      if (b.state === 'sinking') return true;
+    }
+    if (ringT > 0) return true;
+    if (cue.dragging || Math.abs(cue.vx) > 1 || Math.abs(cue.target - cue.x) > 0.3) return true;
+    for (const a of arcs) if (a.visible) return true;
+    for (const t of ticks) if (t.visible) return true;
+    return false;
+  }
 
   const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _r = new THREE.Vector3();
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -752,42 +1485,48 @@ function boot() {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     last = now;
-    if (playing() || (now > awakeUntil && !world.sinking && !grab)) return; // everything is still: draw nothing
+    if (playing() || (!busy() && now > awakeUntil)) return; // everything is still: draw nothing
     clock += dt;
 
     // intro drops
     for (const b of balls) {
-      if (b.state !== 'wait') continue;
+      if (b.state !== 'wait' || !b.active || !b.built) continue;
       b.delay -= dt;
       if (b.delay <= 0) {
         b.state = 'free'; b.z = D * 0.42; b.vz = -500; b.air = true;
         b.vis.group.visible = true; b.blob.visible = true;
+        syncWorld();
       }
     }
 
     acc += dt;
     let n = 0;
+    syncWorld();
     while (acc >= STEP && n < 8) { world.step(STEP); acc -= STEP; n++; }
     if (n === 8) acc = 0;
 
-    // the phone rings now and then
-    if (phone && !reduce) {
-      if (ringT > 0) {
-        const before = ringT;
-        ringT -= dt;
-        const ph = 1.5 - ringT; // 0..1.5 : brr-brr
-        const burst = (ph > 0 && ph < 0.42) || (ph > 0.62 && ph < 1.04);
-        phone.jx = burst ? Math.sin(clock * 95) * 1.7 : 0;
+    // reduced motion fades and the rolling rack change
+    updateFades(dt);
+    updateTransition(dt);
+
+    // the phone rings now and then (a timer schedules each ring, see startPhoneRings)
+    if (phone && ringT > 0) {
+      const before = ringT;
+      ringT -= dt;
+      const ph = 1.5 - ringT; // 0..1.5 : brr-brr
+      const burst = (ph > 0 && ph < 0.42) || (ph > 0.62 && ph < 1.04);
+      phone.jx = burst ? Math.sin(clock * 95) * 1.7 : 0;
+      if (phone.active) {
         if ((before > 1.5 - 0.02 && ringT <= 1.5 - 0.02) || (before > 0.88 && ringT <= 0.88)) {
           emitArc(phone.x, phone.y, phone.r * 1.15); emitArc(phone.x, phone.y, phone.r * 1.15, 0.12);
         }
-        if (ringT <= 0) { phone.jx = 0; ringWait = 13 + Math.random() * 6; }
-        wake(2);
-      } else if (phone.state === 'free' && !phone.air && phone.landed && Math.hypot(phone.vx, phone.vy) < 5 && document.hasFocus()) {
-        ringWait -= dt;
-        if (ringWait <= 0) { ringT = 1.5; audio.ring(); }
       }
+      if (ringT <= 0) { phone.jx = 0; ringT = 0; }
     }
+
+    // cue ball along the rail
+    stepCue(dt);
+    positionCueBall();
 
     // sinking
     const sb = world.sinking;
@@ -808,7 +1547,8 @@ function boot() {
 
     // meshes
     for (const b of balls) {
-      if (b.state === 'wait' || b.state === 'sunk') continue;
+      if (!b.built) continue;
+      if (!['free', 'held', 'leaving', 'incoming', 'sinking', 'fadeIn', 'fadeOut'].includes(b.state)) continue;
       // never leave one stuck inside a letter
       if (b.state === 'free' && !b.air && world.insidePoly(b.x, b.y)) [b.x, b.y] = world.findFree(b.x, b.y, b.r, b);
 
@@ -830,9 +1570,9 @@ function boot() {
       } else if (b.kind === 'platter' && Math.abs(b.spin) > 0.01) {
         b.spin *= Math.exp(-dt * 0.9);
         b.q.multiply(_q.setFromAxisAngle(YAX, b.spin * dt));
-        wake(1);
+        wake(0.5);
       }
-      if (b.kind === 'platter') b.vis.mat.emissiveIntensity = reduce ? 1.2 : (Math.sin(clock * 9) > 0.2 || Math.abs(b.spin) > 2 ? 2.2 : 0.25);
+      if (b.kind === 'platter' && b.vis.mat) b.vis.mat.emissiveIntensity = reduce ? 1.2 : (Math.sin(clock * 9) > 0.2 || Math.abs(b.spin) > 2 ? 2.2 : 0.25);
       b.q.normalize();
       b.vis.core.quaternion.copy(b.q);
 
@@ -864,11 +1604,13 @@ function boot() {
       const bs = b.r * (2.5 + hgt * 0.012);
       b.blob.position.set(g.position.x + hgt * 0.5 + b.r * 0.1, g.position.y - hgt * 0.6 - b.r * 0.12, 0.3);
       b.blob.scale.set(bs, bs, 1);
-      b.blob.material.opacity = b.state === 'sinking' ? 0 : 0.62 / (1 + hgt * 0.02);
+      const fade = b.fade == null ? 1 : b.fade;
+      b.blob.material.opacity = b.state === 'sinking' ? 0 : (0.62 / (1 + hgt * 0.02)) * fade;
+      if (fade > 0.001) b.blob.visible = b.state !== 'sinking';
     }
 
     // selection ring
-    const ringOn = selected && selected.state !== 'sunk' && selected.state !== 'sinking';
+    const ringOn = selected && selected.active && (selected.state === 'free' || selected.state === 'held');
     selRing.material.opacity += ((ringOn ? 0.95 : 0) - selRing.material.opacity) * Math.min(1, dt * 12);
     if (ringOn) {
       selRing.position.set(selected.x - W / 2, H / 2 - selected.y, 0.9);
@@ -896,7 +1638,8 @@ function boot() {
 
     // mirror-ball light
     let count = 0;
-    if (mirror && mirror.state !== 'wait' && mirror.state !== 'sunk' && mirror.z < mirror.r * 3) {
+    const mirrorOn = mirror && mirror.active && (mirror.state === 'free' || mirror.state === 'held' || mirror.state === 'sinking');
+    if (mirrorOn && mirror.z < mirror.r * 3) {
       const R = mirror.r, cx = mirror.x - W / 2, cy = H / 2 - mirror.y, cz = Math.max(0, mirror.z) + R;
       const maxD = R * 8.5;
       const fade = mirror.state === 'sinking' ? clamp(1 + mirror.z / R, 0, 1) : 1;
@@ -940,61 +1683,74 @@ function boot() {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stop(); });
   canvas.addEventListener('webglcontextrestored', () => { wake(); start(); });
 
-  /* ---------- loading: make the balls, one honest step at a time ---------- */
+  /* ---------- loading: make the first rack's balls, one honest step at a time ---------- */
   const loader = document.getElementById('loader');
   const loaderTxt = document.getElementById('loaderTxt');
   const loaderBall = document.getElementById('loaderBall');
   const howto = document.getElementById('howto');
-  function progress(done, total, racked) {
+  function progress(done, total, racked, count) {
     const f = done / total;
     loader.style.setProperty('--p', f.toFixed(3));
     loaderBall.style.transform = `translateX(${(f * 100).toFixed(1)}%)`;
-    loaderTxt.textContent = racked < balls.length ? `Racking the balls: ${racked} of ${balls.length}` : 'Chalking up\u2026';
+    loaderTxt.textContent = racked < count ? `Racking the balls: ${racked} of ${count}` : 'Chalking up\u2026';
   }
   function fail(err) {
     if (err) console.error(err);
     if (dead) return;
     dead = true; stop();
-    for (const b of balls) if (b.li) { b.li.style.transform = ''; b.li.className = b.li.className.replace(/\bis-\w+/g, '').trim(); }
+    for (const b of balls) if (b.li) { b.li.style.transform = ''; b.li.className = b.li.className.replace(/\bis-\w+/g, '').trim(); b.li.hidden = false; b.li.inert = false; }
     balls.length = 0; marble = null;
     try { renderer.dispose(); } catch (e) { /* nothing to do */ }
     root.className = ''; // the static page is a complete page
   }
   async function load() {
-    const total = balls.length + 3;
+    const first = rackBalls(rackIndex);
+    const total = first.length + 4;
     let done = 0, racked = 0;
     loader.hidden = false;
-    progress(0, total, 0);
+    progress(0, total, 0, first.length);
     await pause(30);
     buildEnv();
-    progress(++done, total, racked);
-    for (const b of balls) {
+    progress(++done, total, racked, first.length);
+    for (const b of first) {
       await pause();
       if (dead) return;
-      const vis = buildBall(b.kind);
-      vis.group.visible = false;
-      scene.add(vis.group);
-      b.vis = vis;
-      b.q.copy(vis.core.quaternion);
-      b.li && b.li.classList.add('is-racked');
-      progress(++done, total, ++racked);
+      buildOne(b);
+      progress(++done, total, ++racked, first.length);
     }
     await pause();
     marble = buildBall('marble');
     scene.add(marble.group);
-    progress(++done, total, racked);
+    progress(++done, total, racked, first.length);
+    cueVis = buildBall('cue');
+    cueVis.group.visible = false;
+    scene.add(cueVis.group);
+    progress(++done, total, racked, first.length);
     layout(false);
     await pause();
     // warm the shaders so the first drop does not stutter
-    for (const b of balls) { b.vis.group.visible = true; b.blob.visible = true; }
+    for (const b of first) { b.vis.group.visible = true; b.blob.visible = true; }
+    if (cueVis) cueVis.group.visible = true;
     try {
       await Promise.race([renderer.compileAsync(scene, camera), pause(4000)]);
     } catch (e) { /* compile on first draw instead */ }
     renderer.render(scene, camera);
-    for (const b of balls) { b.vis.group.visible = false; b.blob.visible = false; }
+    for (const b of first) { b.vis.group.visible = false; b.blob.visible = false; }
+    if (cueVis) cueVis.group.visible = false;
     renderer.clear();
-    progress(++done, total, racked);
+    progress(++done, total, racked, first.length);
     await pause(reduce ? 0 : 260);
+  }
+  function schedulePhoneRing(delay) {
+    clearTimeout(phoneTimer);
+    if (reduce || dead) return;
+    phoneTimer = setTimeout(() => {
+      if (dead || reduce) return;
+      if (phone && phone.built && phone.active && phone.state === 'free' && !phone.air && !document.hidden && !playing()) {
+        ringT = 1.5; audio.ring(); wake();
+      }
+      schedulePhoneRing(13000 + Math.random() * 8000);
+    }, delay);
   }
   function finish() {
     if (dead) return;
@@ -1003,14 +1759,37 @@ function boot() {
     loader.hidden = true;
     howto.hidden = false;
     root.classList.remove('loading');
-    balls.forEach((b, i) => {
-      if (reduce) { b.state = 'free'; b.landed = true; b.vis.group.visible = true; b.blob.visible = true; b.li && b.li.classList.add('is-landed'); }
-      else b.delay = 0.05 + [0, 3, 1, 5, 2, 6, 4][i % 7] * 0.12;
+    const first = rackBalls(rackIndex);
+    first.forEach((b, i) => {
+      if (reduce) {
+        b.state = 'free'; b.landed = true;
+        b.q.copy(b.q0 || b.q); b.vis.core.quaternion.copy(b.q);
+        b.vis.group.visible = true; b.blob.visible = true;
+        if (b.li) { b.li.classList.add('is-landed', 'is-in'); b.li.inert = false; }
+      } else {
+        b.state = 'wait'; b.delay = 0.05 + [0, 3, 1, 5, 2, 6, 4][i % 7] * 0.12;
+        if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+      }
     });
-    wake(30);
+    syncWorld();
+    updateRailUI();
+    refreshMarkers();
+    cue.target = markers[rackIndex] ? markers[rackIndex].x : 0;
+    cue.x = cue.target; cue.vx = 0; cue.lastX = cue.x;
+    cue.y = markers[0] ? markers[0].y : 0;
+    cue.screenR = clamp(baseR * 0.34, 11, 15);
+    if (cueVis) cueVis.group.visible = true;
+    positionCueBall();
+    wake(0.2);
     renderer.render(scene, camera); // letters appear in the same frame their SVG stand-ins become shadows
     if (!document.hidden) start();
-    mountPlay({ audio, projects: PROJECTS, reduce, ball: (id) => byId[id].vis.group });
+    schedulePhoneRing(14000 + Math.random() * 5000);
+    scheduleIdleBuilds();
+    mountPlay({
+      audio, projects: PROJECTS, reduce,
+      ball: (id) => byId[id].vis.group,
+      ensureAllBalls,
+    });
   }
   // never leave anyone watching a loader: if it has not finished, show the plain page
   const bail = setTimeout(() => { if (!loaded) fail(new Error('loading took too long')); }, 20000);
@@ -1021,5 +1800,32 @@ function boot() {
   document.fonts?.addEventListener('loadingdone', () => { if (!dead) layout(false); });
   window.addEventListener('load', () => setTimeout(() => { if (!dead) layout(false); }, 60));
 
-  window.__table = { world, balls, byId, layout, wake, cancelSink, select, refreshTags: () => { for (const b of balls) b.anchored = false; refreshTags(); }, get loaded() { return loaded; } };
+  function onHashNav() {
+    if (playing()) return;
+    const i = rackHash(location.hash);
+    if (i >= 0) {
+      if (i !== rackIndex) goRack(i, { fromHistory: true });
+      return;
+    }
+    if (location.hash === '' || location.hash === '#') {
+      if (rackIndex !== 0) goRack(0, { fromHistory: true });
+    }
+    // '#play' belongs to the game (game/entry.js opens it); anything else is left alone.
+  }
+  window.addEventListener('popstate', onHashNav);
+  window.addEventListener('hashchange', onHashNav);
+  if (reduceQuery.addEventListener) reduceQuery.addEventListener('change', (e) => { reduce = e.matches; });
+  else if (reduceQuery.addListener) reduceQuery.addListener((e) => { reduce = e.matches; });
+
+  window.__table = {
+    world, balls, byId, layout, wake, cancelSink, select, refreshTags: () => { for (const b of balls) b.anchored = false; refreshTags(); },
+    racks: RACKS, projects: PROJECTS, goRack, markers: () => markers, cue,
+    get loaded() { return loaded; },
+    get rack() { return rackIndex; },
+    get rackId() { return RACKS[rackIndex].id; },
+    get transitioning() { return !!trans; },
+    get slots() { return RACKS[rackIndex].projects.map((id) => byId[id]).map((b) => ({ id: b.id, x: b.slotX, y: b.slotY, r: b.r })); },
+    get allBuilt() { return balls.every((b) => b.built); },
+    get busy() { return busy(); },
+  };
 }

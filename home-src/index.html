@@ -48,6 +48,12 @@
     </ol>
   </nav>
 
+  <nav class="rail" id="rail" aria-label="Ball racks">
+    <div class="rail__cushion" aria-hidden="true"></div>
+    <div class="rail__buttons" id="railButtons"></div>
+  </nav>
+  <p class="sr" id="rackLive" aria-live="polite"></p>
+
   <footer class="foot">
     <div class="say">
       <p class="loader" id="loader" role="status" hidden>
@@ -55,6 +61,7 @@
         <span id="loaderTxt">Racking the balls</span>
       </p>
       <p class="howto" id="howto" hidden>Throw them about. Tap one to see what it is, tap it again to go there. Or sink it in the full stop.</p>
+      <button type="button" class="ctl ctl--all" id="allBtn" aria-expanded="false" aria-controls="allList" hidden>All projects</button>
     </div>
     <div class="foot__row">
       <p class="foot__note" data-status-note hidden>The up and down marks come from a checker on the same NAS, so it cannot report its own outage.</p>
@@ -67,6 +74,16 @@
       </p>
     </div>
   </footer>
+
+  <section class="all" id="allList" aria-label="All projects">
+    <div class="all__head">
+      <h2>All projects</h2>
+      <button type="button" class="all__close" id="allClose">Close</button>
+    </div>
+    <div class="all__groups">
+      {{ALL_PROJECTS}}
+    </div>
+  </section>
 </main>
 
 <canvas id="gl" aria-hidden="true"></canvas>

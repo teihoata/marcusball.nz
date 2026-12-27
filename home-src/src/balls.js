@@ -494,6 +494,215 @@ function popfoldTextures() {
   return { map: tex(c, true, 8), bump: tex(b, false, 8) };
 }
 
+/* ---------- 11. deep night glass with stars and a gold constellation (Skylore) ---------- */
+function skyloreTextures() {
+  const W = 1024, H = 512;
+  const night = hex(0x04081e), deep = hex(0x0b1540), blue = hex(0x162a6e), violet = hex(0x1e1848);
+  const [c, ctx] = perPixel(W, H, (x, y, z) => {
+    const n = fbm(x * 1.35 + 2, y * 1.35, z * 1.35, 3);
+    let col = mix(night, deep, sstep(0.22, 0.78, n));
+    const neb = fbm(x * 2.1 + 8, y * 2.1 - 3, z * 2.1, 2);
+    col = mix(col, blue, sstep(0.62, 0.9, neb) * 0.42);
+    const veil = fbm(x * 0.85 - 4, y * 1.1 + 6, z * 0.85, 2);
+    col = mix(col, violet, sstep(0.66, 0.92, veil) * 0.3);
+    return col;
+  });
+  const [e, ectx] = canvas(W, H);
+  ectx.fillStyle = '#000'; ectx.fillRect(0, 0, W, H);
+  // Fine stars all over the sphere; brighter ones get a small glow on the emissive map.
+  const r = rng(41);
+  for (let i = 0; i < 1050; i++) {
+    const zz = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - zz * zz);
+    const [u, v] = dirToUV(Math.cos(a) * s, zz, Math.sin(a) * s);
+    const bright = r();
+    const rad = bright > 0.975 ? 2.35 : bright > 0.88 ? 1.45 : 0.65 + r() * 0.55;
+    const stretch = 1 / Math.max(0.25, Math.sin(v * Math.PI));
+    const alpha = 0.35 + bright * 0.65;
+    const tint = bright > 0.94 ? '255,246,220' : bright > 0.74 ? '214,228,255' : '176,198,255';
+    ctx.fillStyle = `rgba(${tint},${alpha.toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(u * W, v * H, rad * stretch, rad, 0, 0, TAU); ctx.fill();
+    if (bright > 0.7) {
+      ectx.fillStyle = `rgba(${tint},${(alpha * 0.9).toFixed(3)})`;
+      ectx.beginPath(); ectx.ellipse(u * W, v * H, Math.min(3, rad * stretch), rad, 0, 0, TAU); ectx.fill();
+    }
+  }
+  // A gold constellation on the front: a swan's cross of seven stars and fine gilt lines.
+  const pts = [[0, -34], [-32, 5], [-12, -2], [0, -4], [12, 2], [34, 13], [0, 32]];
+  const lines = [[0, 3], [3, 6], [1, 2], [2, 3], [3, 4], [4, 5]];
+  const drawConstellation = (g, glow) => {
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [a, b] of lines) {
+      frontLine(g, [pts[a], pts[b]], W, H);
+      if (glow) { g.strokeStyle = 'rgba(227,191,108,.28)'; g.lineWidth = 10; g.stroke(); }
+      g.strokeStyle = glow ? 'rgba(227,191,108,.85)' : '#e3bf6c'; g.lineWidth = glow ? 3 : 3.4; g.stroke();
+    }
+    pts.forEach((p, i) => {
+      const [x, y] = front(p[0], p[1], W, H);
+      const big = i === 3;
+      if (glow) {
+        g.fillStyle = 'rgba(227,191,108,.4)';
+        g.beginPath(); g.arc(x, y, big ? 13 : 9, 0, TAU); g.fill();
+      }
+      g.fillStyle = glow ? '#f5d99a' : '#ffe9b4';
+      if (big) {
+        g.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * TAU - Math.PI / 2, rr = k % 2 ? 5.2 : (i === 2 ? 15 : 12);
+          const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+          if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath(); g.fill();
+      } else {
+        g.beginPath(); g.arc(x, y, 6.2, 0, TAU); g.fill();
+        g.fillStyle = '#fff4d2'; g.beginPath(); g.arc(x - 1.2, y - 1.2, 2.2, 0, TAU); g.fill();
+      }
+    });
+    g.restore();
+  };
+  drawConstellation(ctx, false);
+  drawConstellation(ectx, true);
+  // a few four-point glints scattered over the glass
+  for (let i = 0; i < 14; i++) {
+    const zz = r() * 1.3 - 0.65, a = r() * TAU, s = Math.sqrt(1 - zz * zz);
+    const [u, v] = dirToUV(Math.cos(a) * s, zz, Math.sin(a) * s);
+    const gl = 5 + r() * 5, [x, y] = [u * W, v * H];
+    ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(255,244,214,.85)';
+    ctx.beginPath();
+    for (let k = 0; k < 8; k++) { const an = (k / 8) * TAU, rr = k % 2 ? gl * 0.18 : gl; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  return { map: tex(c, true, 8), emissive: tex(e, true, 8) };
+}
+
+/* ---------- 12. speckled egg in clay, slip, stone and celadon (Hummlings) ---------- */
+function hummlingsTextures() {
+  const W = 768, H = 384;
+  const slip = hex(0xfff6e8), clay = hex(0xf2e2ce), deep = hex(0xe1cbb0), yolk = hex(0xf0b545), celadon = hex(0x9ccfb4);
+  const [c, ctx] = perPixel(W, H, (x, y, z) => {
+    const n = fbm(x * 2.2 + 3, y * 2.2, z * 2.2, 3);
+    let col = mix(clay, slip, sstep(0.25, 0.78, n));
+    col = mix(col, deep, sstep(0.62, 0.94, fbm(x * 1.1 - 5, y * 1.1 + 4, z * 1.1, 2)) * 0.46);
+    const warm = sstep(0.7, 0.95, fbm(x * 1.6 + 9, y * 1.6 - 3, z * 1.6, 2));
+    col = mix(col, yolk, warm * 0.13);
+    const cool = sstep(0.74, 0.96, fbm(x * 1.4 - 7, y * 1.4 + 8, z * 1.4, 2));
+    col = mix(col, celadon, cool * 0.12);
+    return col;
+  });
+  const [b, bctx] = perPixel(W, H, (x, y, z) => {
+    const g = 128 + (fbm(x * 14, y * 14, z * 14, 3) - 0.5) * 38;
+    return [g, g, g];
+  });
+  const r = rng(53);
+  const speckColours = ['109,84,60', '171,148,124', '51,38,31', '108,166,140', '222,162,52'];
+  for (let i = 0; i < 1750; i++) {
+    const zz = r() * 2 - 1, a = r() * TAU, s = Math.sqrt(1 - zz * zz);
+    const [u, v] = dirToUV(Math.cos(a) * s, zz, Math.sin(a) * s);
+    const stretch = 1 / Math.max(0.25, Math.sin(v * Math.PI));
+    const rad = 1.35 + r() * r() * 3.4;
+    const pick = r();
+    const ci = pick < 0.36 ? 0 : pick < 0.58 ? 1 : pick < 0.72 ? 2 : pick < 0.88 ? 3 : 4;
+    const alpha = ci === 2 ? 0.4 + r() * 0.26 : 0.5 + r() * 0.34;
+    ctx.fillStyle = `rgba(${speckColours[ci]},${alpha.toFixed(3)})`;
+    ctx.beginPath(); ctx.ellipse(u * W, v * H, rad * stretch, rad, 0, 0, TAU); ctx.fill();
+    bctx.fillStyle = 'rgba(42,42,42,.62)';
+    bctx.beginPath(); bctx.ellipse(u * W, v * H, rad * stretch, rad, 0, 0, TAU); bctx.fill();
+  }
+  // The fine hatch-line from the site's egg, pressed into the shell.
+  const crack = [];
+  for (let i = 0; i <= 24; i++) crack.push([-27 + i * 2.25, (i % 2 ? 1 : -1) * 3.6]);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  frontLine(ctx, crack, W, H);
+  ctx.strokeStyle = 'rgba(51,38,31,.66)'; ctx.lineWidth = 3.6; ctx.stroke();
+  frontLine(ctx, crack.map((p) => [p[0], p[1] - 1.4]), W, H);
+  ctx.strokeStyle = 'rgba(255,250,240,.65)'; ctx.lineWidth = 1.2; ctx.stroke();
+  frontLine(bctx, crack, W, H);
+  bctx.strokeStyle = 'rgba(40,40,40,.9)'; bctx.lineWidth = 4.2; bctx.stroke();
+  return { map: tex(c, true, 8), bump: tex(b, false, 8) };
+}
+
+/* ---------- 13. brushed steel with a lock inlay (Groundwork) ---------- */
+function groundworkTextures() {
+  const W = 1024, H = 512;
+  const steel = hex(0x98a0a4), light = hex(0xd2d8db), dark = hex(0x5c6468), dust = hex(0xb4b2aa);
+  const [c, ctx] = perPixel(W, H, (x, y, z) => {
+    const brush = fbm(x * 0.9 + 2, y * 52, z * 0.9 + 5, 2);
+    const band = fbm(x * 0.6 - 4, y * 88, z * 0.6, 2);
+    const cloud = fbm(x * 1.4 + 7, y * 14, z * 1.4, 2);
+    let col = mix(steel, dark, sstep(0.32, 0.82, cloud) * 0.5);
+    col = mix(col, light, sstep(0.42, 0.9, brush * 0.55 + band * 0.45) * 0.62);
+    col = mix(col, dust, sstep(0.7, 0.95, fbm(x * 1.9 + 12, y * 1.9, z * 1.9, 2)) * 0.16);
+    return col;
+  });
+  const [b, bctx] = perPixel(W, H, (x, y, z) => {
+    const brush = fbm(x * 0.9 + 2, y * 56, z * 0.9 + 5, 2);
+    const band = fbm(x * 0.6 - 4, y * 92, z * 0.6, 2);
+    const g = 128 + (brush * 0.6 + band * 0.4 - 0.5) * 120 + (fbm(x * 3, y * 18, z * 3, 2) - 0.5) * 36;
+    return [g, g, g];
+  });
+  const [e, ectx] = canvas(W, H);
+  ectx.fillStyle = '#000'; ectx.fillRect(0, 0, W, H);
+  const cx = W * 0.25, cy = H * 0.5, k = Math.min(W / 1024, H / 512);
+
+  const lockPath = (g, fill) => {
+    g.save();
+    g.beginPath(); g.arc(cx, cy, 92 * k, 0, TAU);
+    if (fill) { g.fillStyle = fill; g.fill(); } else { g.fillStyle = '#585858'; g.fill(); }
+    g.restore();
+  };
+  // dark vault plate, ringed and riveted
+  lockPath(ctx, null);
+  const pg = ctx.createRadialGradient(cx - 30 * k, cy - 34 * k, 8 * k, cx, cy, 98 * k);
+  pg.addColorStop(0, '#333b3f'); pg.addColorStop(1, '#121618');
+  ctx.beginPath(); ctx.arc(cx, cy, 92 * k, 0, TAU); ctx.fillStyle = pg; ctx.fill();
+  ctx.strokeStyle = '#c9d0d3'; ctx.lineWidth = 5 * k; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, 78 * k, 0, TAU); ctx.strokeStyle = 'rgba(201,208,211,.38)'; ctx.lineWidth = 2 * k; ctx.stroke();
+  lockPath(bctx, '#343434');
+  bctx.beginPath(); bctx.arc(cx, cy, 92 * k, 0, TAU); bctx.strokeStyle = '#c4c4c4'; bctx.lineWidth = 5 * k; bctx.stroke();
+  bctx.beginPath(); bctx.arc(cx, cy, 78 * k, 0, TAU); bctx.strokeStyle = '#777'; bctx.lineWidth = 2 * k; bctx.stroke();
+  // rivets
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + Math.PI / 8;
+    const rx = cx + Math.cos(a) * 85 * k, ry = cy + Math.sin(a) * 85 * k;
+    ctx.beginPath(); ctx.arc(rx, ry, 3.3 * k, 0, TAU); ctx.fillStyle = '#aeb7ba'; ctx.fill();
+    bctx.beginPath(); bctx.arc(rx, ry, 3.3 * k, 0, TAU); bctx.fillStyle = '#ddd'; bctx.fill();
+  }
+  // the padlock inlay: bright steel shackle and body, dark keyhole
+  const steelFill = ctx.createLinearGradient(cx - 44 * k, cy - 46 * k, cx + 44 * k, cy + 60 * k);
+  steelFill.addColorStop(0, '#f1f4f5'); steelFill.addColorStop(0.45, '#b9c2c6'); steelFill.addColorStop(1, '#7e898e');
+  ctx.strokeStyle = '#dde3e5'; ctx.lineWidth = 14 * k; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - 30 * k, cy - 4 * k); ctx.lineTo(cx - 30 * k, cy - 19 * k);
+  ctx.arc(cx, cy - 19 * k, 30 * k, Math.PI, 2 * Math.PI); ctx.lineTo(cx + 30 * k, cy - 4 * k); ctx.stroke();
+  bctx.strokeStyle = '#e2e2e2'; bctx.lineWidth = 14 * k; bctx.lineCap = 'round';
+  bctx.beginPath(); bctx.moveTo(cx - 30 * k, cy - 4 * k); bctx.lineTo(cx - 30 * k, cy - 19 * k);
+  bctx.arc(cx, cy - 19 * k, 30 * k, Math.PI, 2 * Math.PI); bctx.lineTo(cx + 30 * k, cy - 4 * k); bctx.stroke();
+  const body = () => { ctx.save(); ctx.beginPath(); ctx.roundRect(cx - 45 * k, cy - 9 * k, 90 * k, 70 * k, 10 * k); };
+  body(); ctx.fillStyle = steelFill; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2 * k; ctx.stroke(); ctx.restore();
+  bctx.save(); bctx.beginPath(); bctx.roundRect(cx - 45 * k, cy - 9 * k, 90 * k, 70 * k, 10 * k); bctx.fillStyle = '#ededed'; bctx.fill();
+  bctx.strokeStyle = '#f8f8f8'; bctx.lineWidth = 2 * k; bctx.stroke(); bctx.restore();
+  // a brushed sheen across the lock body
+  ctx.save(); ctx.beginPath(); ctx.roundRect(cx - 45 * k, cy - 9 * k, 90 * k, 70 * k, 10 * k); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.2 * k;
+  for (let yy = cy - 6 * k; yy < cy + 58 * k; yy += 5 * k) { ctx.beginPath(); ctx.moveTo(cx - 44 * k, yy); ctx.lineTo(cx + 44 * k, yy); ctx.stroke(); }
+  ctx.restore();
+  // keyhole
+  ctx.fillStyle = '#14191b';
+  ctx.beginPath(); ctx.arc(cx, cy + 18 * k, 10 * k, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(cx - 3.5 * k, cy + 22 * k, 7 * k, 23 * k, 3 * k); ctx.fill();
+  bctx.fillStyle = '#101010';
+  bctx.beginPath(); bctx.arc(cx, cy + 18 * k, 10 * k, 0, TAU); bctx.fill();
+  bctx.beginPath(); bctx.roundRect(cx - 3.5 * k, cy + 22 * k, 7 * k, 23 * k, 3 * k); bctx.fill();
+  // the cleared-green indicator from the site's palette
+  const led = (g, glow) => {
+    if (glow) { const lg = g.createRadialGradient(cx + 64 * k, cy + 64 * k, 0, cx + 64 * k, cy + 64 * k, 17 * k); lg.addColorStop(0, 'rgba(0,180,125,.75)'); lg.addColorStop(1, 'rgba(0,180,125,0)'); g.fillStyle = lg; g.beginPath(); g.arc(cx + 64 * k, cy + 64 * k, 17 * k, 0, TAU); g.fill(); }
+    g.fillStyle = glow ? '#19d69a' : '#0b9c70'; g.beginPath(); g.arc(cx + 64 * k, cy + 64 * k, 6.2 * k, 0, TAU); g.fill();
+  };
+  led(ctx, true);
+  ectx.fillStyle = '#0f9a6f'; ectx.beginPath(); ectx.arc(cx + 64 * k, cy + 64 * k, 7 * k, 0, TAU); ectx.fill();
+  return { map: tex(c, true, 8), bump: tex(b, false, 8), emissive: tex(e, true, 8) };
+}
+
 /* ---------- the marble stuck in the A ---------- */
 function marbleTexture() {
   const [c, ctx] = perPixel(256, 128, (x, y, z) => {
@@ -519,6 +728,27 @@ function yuzuGeometry() {
   g.computeVertexNormals();
   const nor = g.attributes.normal;
   for (let iy = 0; iy <= hs; iy++) { // weld the normals along the seam
+    const a = iy * (ws + 1), b = a + ws;
+    const nx = nor.getX(a) + nor.getX(b), ny = nor.getY(a) + nor.getY(b), nz = nor.getZ(a) + nor.getZ(b);
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nor.setXYZ(a, nx / l, ny / l, nz / l); nor.setXYZ(b, nx / l, ny / l, nz / l);
+  }
+  return g;
+}
+
+function eggGeometry() {
+  const ws = 56, hs = 36;
+  const g = new THREE.SphereGeometry(1, ws, hs);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const t = (y + 1) / 2; // 0 bottom .. 1 top
+    const k = 1.12 - 0.23 * t + 0.015 * Math.sin(t * Math.PI);
+    pos.setXYZ(i, x * k, y * 1.14, z * k);
+  }
+  g.computeVertexNormals();
+  const nor = g.attributes.normal;
+  for (let iy = 0; iy <= hs; iy++) {
     const a = iy * (ws + 1), b = a + ws;
     const nx = nor.getX(a) + nor.getX(b), ny = nor.getY(a) + nor.getY(b), nz = nor.getZ(a) + nor.getZ(b);
     const l = Math.hypot(nx, ny, nz) || 1;
@@ -592,6 +822,30 @@ export function buildBall(kind) {
       sheen: 0.25, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.6, envMapIntensity: 0.6,
     });
     q0 = euler(0.1, 0.12, 0.04);
+  } else if (kind === 'skylore') {
+    const t = skyloreTextures();
+    geo = sphere();
+    mat = new THREE.MeshPhysicalMaterial({
+      map: t.map, emissive: 0xffffff, emissiveMap: t.emissive, emissiveIntensity: 0.62,
+      roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.4,
+    });
+    q0 = euler(-0.06, -0.24, 0.03);
+  } else if (kind === 'hummlings') {
+    const t = hummlingsTextures();
+    geo = eggGeometry();
+    mat = new THREE.MeshPhysicalMaterial({
+      map: t.map, bumpMap: t.bump, bumpScale: 1.35, roughness: 0.62, clearcoat: 0.14, clearcoatRoughness: 0.5,
+      sheen: 0.45, sheenColor: new THREE.Color(0xfff3df), sheenRoughness: 0.55, envMapIntensity: 0.75,
+    });
+    q0 = euler(-0.06, -0.26, 0.03);
+  } else if (kind === 'groundwork') {
+    const t = groundworkTextures();
+    geo = sphere();
+    mat = new THREE.MeshStandardMaterial({
+      map: t.map, bumpMap: t.bump, bumpScale: 1.25, metalness: 0.78, roughness: 0.36,
+      emissive: 0xffffff, emissiveMap: t.emissive, emissiveIntensity: 0.85, envMapIntensity: 1.25,
+    });
+    q0 = euler(-0.06, -0.24, 0.03);
   } else if (kind === 'pearl') {
     geo = sphere();
     mat = new THREE.MeshPhysicalMaterial({
@@ -604,6 +858,12 @@ export function buildBall(kind) {
     extra = new THREE.Mesh(new THREE.TorusGeometry(0.985, 0.05, 12, 64), new THREE.MeshStandardMaterial({ color: 0xd9a938, metalness: 1, roughness: 0.22, envMapIntensity: 1.5 }));
     extra.rotation.x = Math.PI / 2;
     extra.castShadow = true;
+  } else if (kind === 'cue') {
+    geo = new THREE.SphereGeometry(1, 48, 32);
+    mat = new THREE.MeshPhysicalMaterial({
+      color: 0xfdfcf7, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.35,
+    });
+    q0 = euler(0.2, 0.3, 0);
   } else { // marble
     geo = new THREE.SphereGeometry(1, 32, 20);
     mat = new THREE.MeshPhysicalMaterial({ map: marbleTexture(), roughness: 0.12, clearcoat: 1, envMapIntensity: 1.3 });

@@ -16,6 +16,7 @@ export function mountPlay(ctx) {
     if (loading) return;
     loading = true;
     try {
+      await ctx.ensureAllBalls?.();
       game ||= (await import('./ui.js')).createGame(ctx);
       game.open(button);
     } catch (err) {
