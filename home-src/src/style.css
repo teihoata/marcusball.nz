@@ -197,7 +197,8 @@ ul, ol { list-style: none; }
 .live .tag {
   background: var(--chalk); color: var(--ink);
   padding: .5em .72em .46em; border-radius: 1.5px;
-  text-align: center; white-space: nowrap;
+  text-align: center; white-space: normal; text-wrap: balance;
+  max-width: calc(8.6rem * var(--tag-scale, 1));
   box-shadow: 1px 2px 0 rgba(60, 10, 0, .5);
   transform: rotate(var(--tilt, -1.5deg));
   cursor: pointer;
@@ -205,7 +206,7 @@ ul, ol { list-style: none; }
 .live .proj:nth-child(2n) { --tilt: 1.6deg; }
 .live .proj:nth-child(3n) { --tilt: -2.4deg; }
 .live .tag__no { font-size: .6rem; opacity: .78; letter-spacing: .12em; }
-.live .tag__name { display: inline; margin: 0; font: 700 .7rem/1 var(--sans); letter-spacing: .15em; text-transform: uppercase; text-decoration: none; }
+.live .tag__name { display: inline; margin: 0; font: 700 calc(.7rem * var(--tag-scale, 1))/1.2 var(--sans); letter-spacing: .15em; text-transform: uppercase; text-decoration: none; }
 .live .tag__desc, .live .tag__kind, .live .tag__go, .live .tag__extra { display: none; }
 /* one line only: the note takes the colophon's place, so the footer never grows into the balls */
 .live .foot__note { flex-basis: auto; order: 0; max-width: none; }
@@ -218,7 +219,8 @@ ul, ol { list-style: none; }
 .live .proj.is-open .status { position: static; gap: .55em; margin-top: .6em; }
 .live .proj.is-open .status__txt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 .live .proj.is-open { z-index: 3; } /* an open label lifts above the canvas so nothing rolls over the words */
-.live .proj.is-open .tag { white-space: normal; width: 15.5rem; text-align: left; padding: .75em .9em .7em; transform: none; box-shadow: 3px 5px 0 rgba(40, 6, 0, .45); }
+.live .proj.is-open .tag { white-space: normal; width: 15.5rem; max-width: none; text-align: left; padding: .75em .9em .7em; transform: none; box-shadow: 3px 5px 0 rgba(40, 6, 0, .45); }
+.live .proj.is-open .tag__name { font-size: .7rem; }
 .live .proj.is-open .tag__desc { display: block; font: 400 .95rem/1.36 var(--serif); margin-top: .5em; max-width: none; }
 .live .proj.is-open .tag__kind { display: inline-block; font-size: .58rem; opacity: .8; margin-top: .75em; }
 .live .proj.is-open .tag__go { display: inline-block; float: right; margin-top: .68em; font: 700 .66rem/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; border-bottom: 1.5px solid currentColor; }
@@ -301,8 +303,8 @@ ul, ol { list-style: none; }
   .about__links a { padding: .5em 0; }
   .colophon, .live .foot__note, .live .foot__note:not([hidden]) + .colophon { display: none; }
   .live .tag__no { display: none; }
-  .live .tag__name { display: block; font-size: .46rem; line-height: 1.25; letter-spacing: .01em; overflow-wrap: anywhere; }
-  .live .tag { max-width: min(92px, calc((100vw - 24px) / 5)); padding: .4em .24em .38em; white-space: normal; transform: none; }
+  .live .tag__name { display: block; font-size: clamp(.38rem, calc((100vw - 24px) / var(--cols, 5) * .125 * var(--tag-scale, 1)), calc(.46rem * var(--tag-scale, 1))); line-height: 1.25; letter-spacing: .01em; overflow-wrap: anywhere; }
+  .live .tag { max-width: min(92px, calc((100vw - 24px) / var(--cols, 5))); padding: .4em .24em .38em; white-space: normal; text-wrap: wrap; transform: none; }
   .live .proj.is-open .tag { max-width: none; }
   .live .proj.is-open .tag__name { font-size: .7rem; letter-spacing: .14em; }
   .live .stop__note { bottom: calc(100% + 1.9rem); font-size: .9rem; }
@@ -322,7 +324,7 @@ ul, ol { list-style: none; }
   :root { --gh: min(31vh, 20.5vw); }
   .name__first { font-size: clamp(3.3rem, 12.5vh, 5.7rem); }
 }
-/* wide: the number sits over the name, so ten closed labels fit side by side */
+/* wide: the number sits over the name, so eleven closed labels fit side by side */
 @media (min-aspect-ratio: 1/1) and (min-height: 521px) {
   .live .proj:not(.is-open) .tag__no { display: block; margin-bottom: .45em; }
 }
