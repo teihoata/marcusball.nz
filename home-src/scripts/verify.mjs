@@ -46,7 +46,7 @@ const settled = (page) => page.waitForFunction(() => {
   if (!t || t.transitioning) return false;
   return t.racks[t.rack].projects.every((id) => {
     const b = t.byId[id];
-    return b.state === 'free' && b.landed && b.z === 0 && Math.hypot(b.vx, b.vy) < 0.6;
+    return b.state === 'free' && b.landed && b.z === 0 && Math.abs(b.vz) < 1 && Math.hypot(b.vx, b.vy) < 0.6;
   });
 }, null, { timeout: SETTLE_TIMEOUT });
 
@@ -135,7 +135,8 @@ async function checkRackLayout(page, label, vp) {
     const foot = document.querySelector('.foot').getBoundingClientRect().toJSON();
     const glyphBottom = Math.max(...[...document.querySelectorAll('.glyph, .stop')].map((e) => e.getBoundingClientRect().bottom));
     const world = { ids: t.world.balls.map((b) => b.id), H: t.world.H, W: t.world.W };
-    return { rack: t.rackId, ids, balls, tags, others, rail, hr, foot, glyphBottom, world, hash: location.hash, innerW: innerWidth, innerH: innerHeight };
+    const cue = { x: t.cue.x, y: t.cue.y, r: t.cue.screenR };
+    return { rack: t.rackId, ids, balls, tags, others, rail, hr, foot, glyphBottom, world, cue, hash: location.hash, innerW: innerWidth, innerH: innerHeight };
   });
   const id = RACKS.find((r) => r.id === info.rack);
   ok(`${label}: one rack shown (${id.name}, ${info.ids.length} balls)`, JSON.stringify(info.tags.map((x) => x.id).sort()) === JSON.stringify([...info.ids].sort()) && JSON.stringify([...info.world.ids].sort()) === JSON.stringify([...info.ids].sort()), `${info.tags.length}/${info.ids.length} tags, ${info.world.ids.length} in physics`);
@@ -147,8 +148,16 @@ async function checkRackLayout(page, label, vp) {
   const wantLinks = id.projects.map((pid) => projectUrl(projById[pid]));
   ok(`${label}: real project links match the rack`, info.tags.length === id.projects.length && info.tags.every((t) => { const p = projById[t.id]; return t.href === p.url && /^https:\/\/(\w+\.marcusball\.nz|github\.com\/teihoata\/fuelstride)(\/.*)?$/.test(t.href); }) && info.tags.every((t) => !t.inert && t.opacity > 0.85), JSON.stringify(info.tags.map((t) => [t.id, t.href, Math.round(t.opacity), t.inert])));
   ok(`${label}: links match expected set (${wantLinks.length})`, JSON.stringify(info.tags.map((t) => t.href).sort()) === JSON.stringify([...wantLinks].sort()));
-  // tags are fully on screen and clear of the rail and footer
-  ok(`${label}: tags on screen, clear of the rail`, info.tags.every((t) => t.left >= -0.5 && t.right <= info.innerW + 0.5 && t.top >= 0 && t.bottom <= info.innerH + 0.5 && t.bottom <= info.rail.top + 6.5), JSON.stringify(info.tags.map((t) => [t.id, Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)])));
+  // tags are fully on screen, sit under their ball, and leave clear felt above the cushion and cue ball
+  const ballOf = Object.fromEntries(info.balls.map((b) => [b.id, b]));
+  const under = info.tags.every((t) => { const b = ballOf[t.id]; return b && t.top >= b.sy + b.sr + 1; });
+  const cushionTop = info.rail.top + 6;
+  const railGap = info.tags.every((t) => t.bottom <= cushionTop - 6);
+  const cueTop = info.cue.y - info.cue.r;
+  const cueGap = info.tags.every((t) => t.bottom <= cueTop - 4);
+  ok(`${label}: tags on screen, clear of the rail`, info.tags.every((t) => t.left >= -0.5 && t.right <= info.innerW + 0.5 && t.top >= 0 && t.bottom <= info.innerH + 0.5), JSON.stringify(info.tags.map((t) => [t.id, Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)])));
+  ok(`${label}: every tag rests under its ball`, under, JSON.stringify(info.tags.map((t) => { const b = ballOf[t.id]; return [t.id, Math.round(t.top), b ? Math.round(b.sy + b.sr) : null]; })));
+  ok(`${label}: tags leave a clear gap to the cushion and cue ball`, railGap && cueGap, JSON.stringify({ railGap: Math.min(...info.tags.map((t) => +(cushionTop - t.bottom).toFixed(1))), cueGap: Math.min(...info.tags.map((t) => +(cueTop - t.bottom).toFixed(1))) }));
   // no tag overlaps another tag (bounding boxes; a small tolerance for the 1px rounding)
   let minGap = Infinity;
   for (let i = 0; i < info.tags.length; i++) for (let j = i + 1; j < info.tags.length; j++) {
@@ -187,6 +196,16 @@ if (want('0')) {
       if (i > 0) await goRack(page, i);
       await checkRackLayout(page, `${vp.name}:${RACKS[i].name}`, vp);
       if (i === 0) await page.screenshot({ path: path.join(out, `v-rack-${vp.width}-${RACKS[i].id}.png`) });
+    }
+    if (vp.width !== 768) {
+      for (const rack of RACKS) {
+        await page.goto(url + '#' + rack.id);
+        await page.waitForFunction(() => window.__table && window.__table.loaded, null, { timeout: SETTLE_TIMEOUT });
+        await settled(page);
+        await tagsShown(page).catch(() => {});
+        await page.waitForTimeout(450);
+        await checkRackLayout(page, `${vp.name}:${rack.name} opened by address`, vp);
+      }
     }
     await ctx.close();
   }
@@ -494,6 +513,12 @@ if (want('7')) {
 // 8. changing racks: every way, both directions, address and Back, Play still opens the game
 if (want('8')) {
   const { ctx, page } = await open();
+  ok('first visit keeps a clean address', await page.evaluate(() => location.hash === '' && !location.href.includes('#')));
+  await page.click('.rackbtn[data-rack=make]');
+  await settled(page); await tagsShown(page).catch(() => {});
+  ok('address appears only after changing rack', await page.evaluate(() => window.__table.rackId === 'make' && location.hash === '#make'));
+  await page.goBack(); await page.waitForTimeout(300); await settled(page); await tagsShown(page).catch(() => {});
+  ok('Back returns to Break at the clean address', await page.evaluate(() => window.__table.rackId === 'break' && location.hash === '' && !location.href.includes('#')), await page.evaluate(() => location.href));
   // rail name button right and left
   await page.click('.rackbtn[data-rack=make]');
   ok('clicking Make starts a tipped change', await page.evaluate(() => window.__table.transitioning));
@@ -553,6 +578,19 @@ if (want('8')) {
   ok('Back returns to Break', await page.evaluate(() => window.__table.rackId === 'break' && location.hash === '#break'), await page.evaluate(() => location.hash + ' ' + window.__table.rackId));
   // a deep link opens its rack; #play still opens the daily game
   await ctx.close();
+  {
+    const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const p = await c.newPage();
+    const errs = [];
+    p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto(url + '#%zz');
+    await p.waitForFunction(() => window.__table && window.__table.loaded, null, { timeout: SETTLE_TIMEOUT });
+    await settled(p);
+    await tagsShown(p).catch(() => {});
+    const state = await p.evaluate(() => ({ rack: window.__table.rackId, loaded: window.__table.loaded, shown: [...document.querySelectorAll('.proj')].filter((l) => !l.hidden).length, hash: location.hash }));
+    ok('an address that cannot be decoded loads and falls back to Break', errs.length === 0 && state.rack === 'break' && state.loaded && state.shown === RACKS[0].projects.length, JSON.stringify({ errs, state }));
+    await c.close();
+  }
   {
     const { ctx: c2, page: p2 } = await open({}, '#work');
     ok('deep link #work opens Work', await p2.evaluate(() => window.__table.rackId === 'work' && location.hash === '#work'));

@@ -147,7 +147,8 @@ function boot() {
 
   /* ---------- racks, address and rail DOM ---------- */
   const rackHash = (h) => {
-    const raw = decodeURIComponent((h || '').replace(/^#/, '')).toLowerCase();
+    let raw;
+    try { raw = decodeURIComponent((h || '').replace(/^#/, '')).toLowerCase(); } catch (e) { return -1; }
     if (!raw || raw === 'play') return -1;
     const aliases = {
       'rack-break': 'break', 'rack-make': 'make', 'rack-play': 'rack-play',
@@ -158,10 +159,7 @@ function boot() {
   };
   let rackIndex = rackHash(location.hash);
   if (rackIndex < 0) rackIndex = 0;
-  // Put the first rack in the address (except when the address is #play, which is the game's).
-  if (rackHash(location.hash) < 0 && location.hash !== '#play') {
-    try { history.replaceState(null, '', location.pathname + location.search + '#' + RACKS[rackIndex].id); } catch (e) { /* sandboxed */ }
-  }
+  // A plain visit keeps its clean address; the hash appears only when the rack is changed.
   function writeRackHash(index, mode) {
     const h = '#' + RACKS[index].id;
     if (location.hash === h) return;
@@ -445,7 +443,8 @@ function boot() {
     const def = RACKS[index];
     const list = def.projects.map((id) => byId[id]);
     const n = list.length;
-    const avail = Math.max(90, area.floor - 8 - area.top);
+    const TAG_BOTTOM_GAP = 20; // clear felt between a resting tag and the cushion (and the cue ball)
+    const avail = Math.max(90, area.floor - TAG_BOTTOM_GAP - area.top);
     const sidePad = W < 500 ? 8 : W >= 1100 ? Math.max(16, W * 0.035) : 16;
     const scale = n >= 6 ? 1.06 : n >= 4 ? 1.16 : 1.26;
     root.style.setProperty('--tag-scale', String(scale));
@@ -721,7 +720,7 @@ function boot() {
   };
 
   function updateTags() {
-    const floorLimit = Math.max(40, area.floor - 4);
+    const floorLimit = Math.max(40, area.floor - 6);
     const live = [];
     for (const b of balls) {
       if (!b.li) continue;
@@ -738,7 +737,11 @@ function boot() {
       const [sx, sy, sr] = project(b);
       let x = clamp(sx - b.tw / 2, 4, Math.max(4, W - b.tw - 4));
       let y = sy + sr + TAG_GAP;
-      if (y + b.th > floorLimit) y = sy - sr - TAG_GAP - b.th;
+      if (y + b.th > floorLimit) {
+        // While a ball is still falling in, keep its label under it instead of flipping over the hole;
+        // once a ball is at rest near the cushion, a label may sit above it to stay on the felt.
+        y = !b.landed ? floorLimit - b.th : sy - sr - TAG_GAP - b.th;
+      }
       y = clamp(y, 4, Math.max(4, floorLimit - b.th));
       b.nl_x = x; b.nl_y = y;
       live.push({ b, x, y, w: b.tw, h: b.th, movable: true });
@@ -1771,6 +1774,8 @@ function boot() {
     loader.hidden = true;
     howto.hidden = false;
     root.classList.remove('loading');
+    // Showing the how-to changes the footer height, which moves the rail; measure it before the rack lands.
+    layout(false);
     const first = rackBalls(rackIndex);
     first.forEach((b, i) => {
       if (reduce) {
@@ -1813,16 +1818,14 @@ function boot() {
   window.addEventListener('load', () => setTimeout(() => { if (!dead) layout(false); }, 60));
 
   function onHashNav() {
-    if (playing()) return;
+    if (playing() || location.hash === '#play') return; // '#play' belongs to the game (game/entry.js opens it)
     const i = rackHash(location.hash);
     if (i >= 0) {
       if (i !== rackIndex) goRack(i, { fromHistory: true });
       return;
     }
-    if (location.hash === '' || location.hash === '#') {
-      if (rackIndex !== 0) goRack(0, { fromHistory: true });
-    }
-    // '#play' belongs to the game (game/entry.js opens it); anything else is left alone.
+    // A clean address, an unknown rack name or an address that cannot be decoded falls back to Break.
+    if (rackIndex !== 0) goRack(0, { fromHistory: true });
   }
   window.addEventListener('popstate', onHashNav);
   window.addEventListener('hashchange', onHashNav);
