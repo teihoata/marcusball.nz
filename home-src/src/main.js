@@ -717,7 +717,7 @@ function boot() {
       const gone = b.state === 'sinking' || b.state === 'sunk';
       if (gone !== !!b.gone) { b.gone = gone; b.li.classList.toggle('is-gone', gone); }
       if (!shown) continue;
-      if (!(b.state === 'free' || b.state === 'held' || b.state === 'wait' || b.state === 'sinking' || b.state === 'sunk')) continue;
+      if (!(b.state === 'free' || b.state === 'held' || b.state === 'wait' || b.state === 'sinking' || b.state === 'sunk' || b.state === 'fadeIn')) continue;
       if (b.open && b.anchored) {
         live.push({ b, x: b.lx, y: b.ly, w: b.tw, h: b.th, movable: false });
         continue;
