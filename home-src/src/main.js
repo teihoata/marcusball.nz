@@ -626,16 +626,28 @@ function boot() {
       }
     } else {
       computeRackLayout(rackIndex);
-      syncWorld();
-      for (const b of rackBalls(rackIndex)) {
-        if (b.state === 'sunk' || b.state === 'sinking') { b.x = world.hole.x; b.y = world.hole.y; continue; }
-        if (b.state === 'wait') { b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y; continue; }
-        if (!b.built || !PHYS.has(b.state)) continue;
-        b.x *= W / oW; b.y *= H / oH;
-        b.x = clamp(b.x, b.r + 2, W - b.r - 2);
-        b.y = clamp(b.y, b.r + 2, Math.max(b.r + 2, world.H - b.r - 2));
-        [b.x, b.y] = world.findFree(b.x, b.y, b.r, b);
-        b.px = b.x; b.py = b.y;
+      const list = rackBalls(rackIndex);
+      const busyBall = list.some((b) => b.dragging || b.state === 'held' || b.state === 'sinking' || b.state === 'sunk');
+      if (!busyBall) {
+        // A new width can turn one row into two (or back): re-seat the rack on its new slots.
+        for (const b of list) {
+          b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
+          b.vx = 0; b.vy = 0;
+          if (b.state === 'wait') continue;
+          if (b.z > 0.001) { b.landed = false; } else { b.z = 0; b.vz = 0; b.air = false; }
+        }
+      } else {
+        syncWorld();
+        for (const b of list) {
+          if (b.state === 'sunk' || b.state === 'sinking') { b.x = world.hole.x; b.y = world.hole.y; continue; }
+          if (b.state === 'wait') { b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y; continue; }
+          if (!b.built || !PHYS.has(b.state)) continue;
+          b.x *= W / oW; b.y *= H / oH;
+          b.x = clamp(b.x, b.r + 2, W - b.r - 2);
+          b.y = clamp(b.y, b.r + 2, Math.max(b.r + 2, world.H - b.r - 2));
+          [b.x, b.y] = world.findFree(b.x, b.y, b.r, b);
+          b.px = b.x; b.py = b.y;
+        }
       }
     }
     for (const b of balls) b.anchored = false;
@@ -732,7 +744,7 @@ function boot() {
       live.push({ b, x, y, w: b.tw, h: b.th, movable: true });
     }
     // resolve overlaps with a light relaxation, keeping open anchored cards fixed
-    const pad = 3;
+    const pad = 6;
     const clampRect = (r) => {
       r.x = clamp(r.x, 4, Math.max(4, W - r.w - 4));
       r.y = clamp(r.y, 4, Math.max(4, floorLimit - r.h));

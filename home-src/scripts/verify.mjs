@@ -618,6 +618,17 @@ if (want('9')) {
     await settled(page);
     await page.waitForTimeout(450);
     await checkRackLayout(page, 'resized mid-change 1:Work', { width: 1280, height: 800 });
+    // resize while settled too: 1280 -> 390 (one row becomes rows) and back
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(350);
+    await tagsShown(page).catch(() => {});
+    await page.waitForTimeout(200);
+    await checkRackLayout(page, 'resized settled 390:Work', { width: 390, height: 844 });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(350);
+    await tagsShown(page).catch(() => {});
+    await page.waitForTimeout(200);
+    await checkRackLayout(page, 'resized settled 1280:Work', { width: 1280, height: 800 });
     await ctx.close();
   }
   {
