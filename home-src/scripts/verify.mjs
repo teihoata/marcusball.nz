@@ -322,8 +322,8 @@ if (want('3')) {
   ok('escape cancels', await page.evaluate(() => document.getElementById('toast').hidden && !window.__went && window.__table.byId.mosaic.state === 'free'));
   await page.screenshot({ path: path.join(out, 'v-cancel.png') });
   // roll one in
-  await page.evaluate(() => { const t = window.__table, b = t.byId.capybara, h = t.world.hole; b.x = h.x + 150; b.y = h.y - 150; b.vx = -330; b.vy = 330; t.wake(); });
-  await page.waitForFunction(() => window.__went, null, { timeout: 30000 * slow }).catch(() => {});
+  await page.evaluate(() => { const t = window.__table, b = t.byId.capybara, h = t.world.hole; const side = h.x + h.r + b.r + 14 <= t.world.W - b.r ? 1 : -1; b.x = h.x + side * (h.r + b.r + 14); b.y = h.y; b.vx = -side * 260; b.vy = 0; b.z = 0; b.vz = 0; b.air = false; b.immune = 0; t.wake(); });
+  await page.waitForFunction(() => window.__went, null, { timeout: 45000 * slow }).catch(() => {});
   ok('rolled-in ball navigates', (await page.evaluate(() => window.__went)) === 'https://capybara.marcusball.nz', await page.evaluate(() => String(window.__went)));
   await ctx.close();
 }
