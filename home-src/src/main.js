@@ -1429,7 +1429,8 @@ function boot() {
     }
     if (!hit) {
       if (el && el.closest('.proj, .toast, .rail, button, a')) {
-        // a click on a label or control is theirs; still close an open card if it was elsewhere
+        // a click on a label or control is theirs, and a fresh press there is not the ghost of a throw
+        lastGesture = -1e9;
         if (!(el.closest('.proj'))) {
           clearTimeout(closeTimer); closeTimer = 0; hovered = null; selected = null; refreshTags();
         }
