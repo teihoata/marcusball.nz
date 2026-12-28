@@ -211,7 +211,7 @@ html:not(.js) .foot { order: 3; margin-top: auto; }
 .live body { touch-action: pan-y; overscroll-behavior-y: auto; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .live .stage { height: auto; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto 1fr auto auto auto; }
 .live .all { user-select: text; -webkit-user-select: text; }
-.live #gl { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.live #gl { display: block; position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 
 /* once the enamel letters are drawn in 3D, the SVG letters stay on as their soft shadow */
 .live:not(.loading) .glyph { fill: rgba(52, 8, 0, .5); filter: blur(calc(var(--gh) * .035)); }
@@ -237,7 +237,7 @@ html:not(.js) .foot { order: 3; margin-top: auto; }
 .live .work { padding: 0; }
 .live .projects { display: block; }
 .live .proj {
-  position: fixed; left: 0; top: 0; z-index: 1; padding: 0; min-height: 0;
+  position: absolute; left: 0; top: 0; z-index: 1; padding: 0; min-height: 0;
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   opacity: 0; transition: opacity .5s ease;
   will-change: transform;
@@ -266,8 +266,8 @@ html:not(.js) .foot { order: 3; margin-top: auto; }
 @media (max-width: 1099px) { .live .foot__note, .live .foot__note:not([hidden]) { display: none; } .live .foot__note:not([hidden]) + .colophon { display: block; } }
 /* on a closed label the status is only a dot pinned to its corner; the words are still read out */
 .live .tag { position: relative; }
-.live .status { position: absolute; right: -5px; top: -5px; margin: 0; gap: 0; }
-.live .status__txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.live .proj .status { position: absolute; right: -5px; top: -5px; margin: 0; gap: 0; }
+.live .proj .status__txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .live .proj.is-open .status { position: static; gap: .55em; margin-top: .6em; }
 .live .proj.is-open .status__txt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 .live .proj.is-open { z-index: 3; } /* an open label lifts above the canvas so nothing rolls over the words */
@@ -462,7 +462,11 @@ html:not(.js) .foot { order: 3; margin-top: auto; }
 
 /* ---------- All projects at the foot ---------- */
 .live .all {
-  position: relative; z-index: 4; margin-top: 8px;
+  position: absolute; z-index: 4;
+  left: max(var(--pad-x), env(safe-area-inset-left));
+  right: max(var(--pad-x), env(safe-area-inset-right));
+  top: calc(100% + 8px);
+  margin-top: 0;
   padding: 14px clamp(12px, 3vw, 22px);
   background: #651c0c;
   border: 1.5px solid rgba(251, 241, 220, .45); border-radius: 6px;
