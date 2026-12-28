@@ -76,9 +76,9 @@ a{color:#0000ee}
 ul.bin{list-style:none;margin:0;padding:0}
 ul.bin li{padding:3px 0}
 @media (max-width:640px){
- #desktop{flex-direction:row;align-content:flex-start;gap:4px;padding:8px}
- .icon{width:calc((100vw - 32px)/3);padding:8px 2px}
- .glyph{width:48px;height:48px;font-size:30px}
+ #desktop{flex-direction:row;align-content:flex-start;gap:2px;padding:6px;overflow-y:auto}
+ .icon{width:calc((100vw - 20px)/3);padding:4px 2px;gap:2px}
+ .glyph{width:42px;height:42px;font-size:26px}
  .win{position:fixed!important;left:0!important;top:0!important;right:0;bottom:34px;width:auto!important;max-width:none;min-width:0}
  .body{flex:1;max-height:none}
  .tb{cursor:default}
@@ -113,7 +113,7 @@ ul.bin li{padding:3px 0}
 
 <main id="desktop" aria-label="Desktop">
  <noscript><div class="win open bevel" style="position:static;margin:8px"><div class="body"><h1>marcusball.nz</h1><p>Marcus's playground. Enable JavaScript for the desktop, or follow the links:</p><ul>
- <li><a href="https://squiggle.marcusball.nz">Squiggle3D</a></li><li><a href="https://transom.marcusball.nz">Transom</a></li><li><a href="https://dropagent.marcusball.nz">DropAgent</a></li><li><a href="https://capybara.marcusball.nz">Capybara Sensei</a></li><li><a href="https://sable.marcusball.nz">Sable</a></li><li><a href="https://mosaic.marcusball.nz">Photomosaic</a></li><li><a href="https://synoget.marcusball.nz">SynoGet</a></li><li><a href="https://madefortheday.marcusball.nz">Made for the Day</a></li><li><a href="https://github.com/teihoata/fuelstride">Fuelstride</a></li><li><a href="https://hanasu.marcusball.nz">Hanasu</a></li><li><a href="https://popfold.marcusball.nz">Popfold</a></li></ul></div></div></noscript>
+ <li><a href="https://squiggle.marcusball.nz">Squiggle3D</a></li><li><a href="https://transom.marcusball.nz">Transom</a></li><li><a href="https://dropagent.marcusball.nz">DropAgent</a></li><li><a href="https://capybara.marcusball.nz">Capybara Sensei</a></li><li><a href="https://sable.marcusball.nz">Sable</a></li><li><a href="https://mosaic.marcusball.nz">Photomosaic</a></li><li><a href="https://synoget.marcusball.nz">SynoGet</a></li><li><a href="https://madefortheday.marcusball.nz">Made for the Day</a></li><li><a href="https://github.com/teihoata/fuelstride">Fuelstride</a></li><li><a href="https://hanasu.marcusball.nz">Hanasu</a></li><li><a href="https://popfold.marcusball.nz">Popfold</a></li><li><a href="https://skylore.marcusball.nz">Skylore</a></li><li><a href="https://hummlings.marcusball.nz">Hummlings</a></li><li><a href="https://groundwork.marcusball.nz/tour">Groundwork</a></li></ul></div></div></noscript>
 </main>
 
 <div id="menu" class="bevel" role="menu" aria-label="Start menu"><div class="side"><b>Marcus95</b></div><ul id="menulist"></ul></div>
@@ -143,7 +143,10 @@ var projects=[
  {id:"madefortheday",name:"Made for the Day",ico:"💍",d:"A luxury wedding-planning studio and curated vendor marketplace. A work in progress.",u:"https://madefortheday.marcusball.nz"},
  {id:"fuelstride",name:"Fuelstride",ico:"👟",d:"Training, meals and grocery shopping for New Zealand, on iOS and Android.",u:"https://github.com/teihoata/fuelstride"},
  {id:"hanasu",name:"Hanasu",ico:"🗣️",d:"Speak Japanese out loud, one real-life scene at a time.",u:"https://hanasu.marcusball.nz"},
- {id:"popfold",name:"Popfold",ico:"💌",d:"Pick an occasion, type a name and watch your pop-up card open in 3D.",u:"https://popfold.marcusball.nz"}
+ {id:"popfold",name:"Popfold",ico:"💌",d:"Pick an occasion, type a name and watch your pop-up card open in 3D.",u:"https://popfold.marcusball.nz"},
+ {id:"skylore",name:"Skylore",ico:"✨",d:"Draw your own constellations on the night that matters.",u:"https://skylore.marcusball.nz"},
+ {id:"hummlings",name:"Hummlings",ico:"🥚",d:"Hum a tune, hatch a creature.",u:"https://hummlings.marcusball.nz"},
+ {id:"groundwork",name:"Groundwork",ico:"🔒",d:"See it stop a scam, a leak and a nosy AI.",u:"https://groundwork.marcusball.nz/tour"}
 ];
 var wins={},order=[],z=10,activeId=null,cascade=0;
 

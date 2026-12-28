@@ -11,6 +11,9 @@ const VOICES = {
   fuelstride: { f: 610, type: 'triangle', dur: 0.075, drop: 0.82, gain: 0.46, partial: 1.5 },
   hanasu:  { f: 246, type: 'triangle', dur: 0.095, drop: 0.72, gain: 0.5,  partial: 1.72 },
   popfold: { f: 760, type: 'triangle', dur: 0.085, drop: 0.9,  gain: 0.42, partial: 2.15 },
+  skylore: { f: 1760, type: 'sine',    dur: 0.22,  drop: 1.0,  gain: 0.32, partial: 2.756 },
+  hummlings: { f: 315, type: 'sine',   dur: 0.105, drop: 0.62, gain: 0.58, partial: 1.42 },
+  groundwork: { f: 520, type: 'triangle', dur: 0.115, drop: 0.72, gain: 0.5, partial: 2.92 },
 };
 
 export function makeAudio() {

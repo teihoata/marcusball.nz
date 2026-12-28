@@ -115,6 +115,56 @@ ul, ol { list-style: none; }
 
 /* ---------- projects: static list (no JS / no WebGL) ---------- */
 .work { padding-top: clamp(1.6rem, 5vh, 3.2rem); outline: none; }
+html:not(.js) .work, html:not(.js) .rail { display: none; }
+html:not(.js) .stage { display: flex; flex-direction: column; }
+html:not(.js) .mast { order: 1; }
+html:not(.js) .all { order: 2; }
+html:not(.js) .foot { order: 3; margin-top: auto; }
+.js .all { display: none; }
+.js .all.is-open { display: block; }
+.all {
+  margin-top: clamp(1rem, 3vh, 2rem);
+  padding: 16px clamp(12px, 3vw, 24px);
+  background: rgba(38, 18, 12, .28);
+  border: 1.5px solid rgba(251, 241, 220, .35);
+  border-radius: 6px;
+  scroll-margin-top: 12px;
+}
+.all__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.all__head h2 { font: italic 400 clamp(1.35rem, 1.1rem + .9vw, 1.75rem)/1.1 var(--serif); }
+.all__close {
+  display: none; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--chalk); border-radius: 4px;
+  background: none; color: var(--chalk); font: 700 .68rem/1 var(--sans); letter-spacing: .14em; text-transform: uppercase;
+  cursor: pointer; touch-action: manipulation;
+}
+.js .all__close { display: inline-flex; align-items: center; }
+.all__close:hover { background: rgba(251, 241, 220, .12); }
+.all__close:focus-visible { outline: 3px solid var(--chalk); outline-offset: 3px; }
+.all__groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 20px 30px; }
+.all__group h3 {
+  font: 700 .74rem/1.2 var(--sans); letter-spacing: .18em; text-transform: uppercase;
+  color: var(--brass); margin: 0 0 10px; padding-bottom: 6px;
+  border-bottom: 1px solid rgba(251, 241, 220, .3);
+}
+.all__group ul { display: flex; flex-direction: column; gap: 12px; }
+.all__item { display: flex; align-items: flex-start; gap: 10px; }
+.all__dot {
+  flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 50%;
+  background: var(--chalk);
+  box-shadow: inset -.25rem -.3rem .45rem rgba(40, 8, 0, .38), .12rem .16rem 0 rgba(70, 12, 2, .55);
+}
+.all__body { min-width: 0; }
+.all__link { text-decoration: none; display: inline-block; }
+.all__no { font: 600 .62rem/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; opacity: .8; }
+.all__name {
+  font: 700 .78rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase;
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .2em;
+}
+.all__desc { display: block; margin-top: .2em; font-size: .95rem; line-height: 1.38; }
+.all__kind { display: block; margin-top: .28em; font: 600 .62rem/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.all__body .status { margin-top: .35em; }
+.all__body .tag__extra { margin-top: .35em; display: inline-block; padding: .2em 0; font: 600 .66rem/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; text-underline-offset: .26em; }
+.all__link:focus-visible, .all .tag__extra:focus-visible { outline: 2px solid var(--chalk); outline-offset: 4px; }
 .projects {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
   gap: clamp(1.3rem, 3.4vh, 2.4rem) clamp(1.4rem, 3vw, 3rem);
@@ -157,9 +207,10 @@ ul, ol { list-style: none; }
    LIVE: the 3D table is running. The DOM sits under a transparent canvas,
    so type reads as chalk on the felt and balls roll (and cast shadows) over it.
    ===================================================================== */
-.live, .live body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-.live body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.live .stage { height: 100vh; height: 100dvh; min-height: 0; }
+.live, .live body { min-height: 100%; }
+.live body { touch-action: pan-y; overscroll-behavior-y: auto; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.live .stage { height: auto; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto 1fr auto auto auto; }
+.live .all { user-select: text; -webkit-user-select: text; }
 .live #gl { display: block; position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 
 /* once the enamel letters are drawn in 3D, the SVG letters stay on as their soft shadow */
@@ -196,16 +247,17 @@ ul, ol { list-style: none; }
 .live .proj::before { content: none; }
 .live .tag {
   background: var(--chalk); color: var(--ink);
-  padding: .5em .72em .46em; border-radius: 1.5px;
-  text-align: center; white-space: normal; text-wrap: balance;
-  max-width: calc(8.6rem * var(--tag-scale, 1));
+  display: inline-flex; align-items: baseline; justify-content: center; gap: .42em;
+  padding: .4em .62em .36em; border-radius: 1.5px;
+  text-align: center; white-space: normal;
+  max-width: calc(10.6rem * var(--tag-scale, 1));
   box-shadow: 1px 2px 0 rgba(60, 10, 0, .5);
   transform: rotate(var(--tilt, -1.5deg));
   cursor: pointer;
 }
 .live .proj:nth-child(2n) { --tilt: 1.6deg; }
 .live .proj:nth-child(3n) { --tilt: -2.4deg; }
-.live .tag__no { font-size: .6rem; opacity: .78; letter-spacing: .12em; }
+.live .tag__no { flex: none; font-size: .58rem; opacity: .72; letter-spacing: .1em; margin: 0; }
 .live .tag__name { display: inline; margin: 0; font: 700 calc(.7rem * var(--tag-scale, 1))/1.2 var(--sans); letter-spacing: .15em; text-transform: uppercase; text-decoration: none; }
 .live .tag__desc, .live .tag__kind, .live .tag__go, .live .tag__extra { display: none; }
 /* one line only: the note takes the colophon's place, so the footer never grows into the balls */
@@ -219,7 +271,7 @@ ul, ol { list-style: none; }
 .live .proj.is-open .status { position: static; gap: .55em; margin-top: .6em; }
 .live .proj.is-open .status__txt { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 .live .proj.is-open { z-index: 3; } /* an open label lifts above the canvas so nothing rolls over the words */
-.live .proj.is-open .tag { white-space: normal; width: 15.5rem; max-width: none; text-align: left; padding: .75em .9em .7em; transform: none; box-shadow: 3px 5px 0 rgba(40, 6, 0, .45); }
+.live .proj.is-open .tag { display: block; white-space: normal; width: 15.5rem; max-width: none; text-align: left; padding: .75em .9em .7em; transform: none; box-shadow: 3px 5px 0 rgba(40, 6, 0, .45); }
 .live .proj.is-open .tag__name { font-size: .7rem; }
 .live .proj.is-open .tag__desc { display: block; font: 400 .95rem/1.36 var(--serif); margin-top: .5em; max-width: none; }
 .live .proj.is-open .tag__kind { display: inline-block; font-size: .58rem; opacity: .8; margin-top: .75em; }
@@ -231,13 +283,16 @@ ul, ol { list-style: none; }
 .live .tag:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; box-shadow: 0 0 0 6px var(--chalk); }
 .live .tag__extra:focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
 
-.live .foot { padding-top: 0; }
-.live .say { min-height: 3.6rem; display: flex; align-items: flex-end; margin-bottom: .9em; }
+.live .foot { padding-top: 0; position: relative; z-index: 1; }
+.live .say { min-height: 2.3rem; display: flex; align-items: center; justify-content: space-between; gap: .8em; margin-bottom: .45em; }
+.live .say [hidden] { display: none !important; }
+.live .say .howto { flex: 1 1 auto; }
+.live .say .ctl--all { flex: none; }
 .live .howto { margin-bottom: 0; }
 
 /* loading: a chalk ring where each ball will land, and a ball rolling down a groove */
 .live .mark {
-  display: block; position: absolute; left: 50%; bottom: calc(100% + 9px); transform: translateX(-50%);
+  display: block; position: absolute; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%);
   border: 1.5px dashed rgba(251, 241, 220, .75); border-radius: 50%;
   opacity: 0; transition: opacity .5s ease, border-color .3s ease, background-color .3s ease;
   pointer-events: none;
@@ -303,8 +358,10 @@ ul, ol { list-style: none; }
   .about__links a { padding: .5em 0; }
   .colophon, .live .foot__note, .live .foot__note:not([hidden]) + .colophon { display: none; }
   .live .tag__no { display: none; }
-  .live .tag__name { display: block; font-size: clamp(.38rem, calc((100vw - 24px) / var(--cols, 5) * .125 * var(--tag-scale, 1)), calc(.46rem * var(--tag-scale, 1))); line-height: 1.25; letter-spacing: .01em; overflow-wrap: anywhere; }
-  .live .tag { max-width: min(92px, calc((100vw - 24px) / var(--cols, 5))); padding: .4em .24em .38em; white-space: normal; text-wrap: wrap; transform: none; }
+  .live .tag__name { display: block; font-size: clamp(.5rem, calc((100vw - 16px) / var(--cols, 3) * .072 * var(--tag-scale, 1)), calc(.62rem * var(--tag-scale, 1))); line-height: 1.22; letter-spacing: .01em; overflow-wrap: anywhere; }
+  .live .tag { display: inline-flex; max-width: min(112px, calc((100vw - 16px) / var(--cols, 3) - 6px)); padding: .36em .28em .32em; white-space: normal; text-wrap: wrap; transform: none; }
+  .live .say { align-items: flex-end; gap: .5em; }
+  .live .say .ctl--all { min-height: 44px; padding: .5em .7em; font-size: .58rem; }
   .live .proj.is-open .tag { max-width: none; }
   .live .proj.is-open .tag__name { font-size: .7rem; letter-spacing: .14em; }
   .live .stop__note { bottom: calc(100% + 1.9rem); font-size: .9rem; }
@@ -316,7 +373,7 @@ ul, ol { list-style: none; }
 /* small portrait phones: the instructions give way to the balls */
 @media (max-aspect-ratio: 1/1) and (max-height: 720px) {
   .live .howto { display: none !important; }
-  .live .say { min-height: 0; margin-bottom: .3em; }
+  .live .say { min-height: 0; margin-bottom: .2em; }
   .about { font-size: .8rem; padding-bottom: .6rem; }
 }
 /* wide but not tall (small laptops, browser chrome): smaller lettering, more felt to play on */
@@ -324,9 +381,9 @@ ul, ol { list-style: none; }
   :root { --gh: min(31vh, 20.5vw); }
   .name__first { font-size: clamp(3.3rem, 12.5vh, 5.7rem); }
 }
-/* wide: the number sits over the name, so eleven closed labels fit side by side */
+/* wide: the number sits beside the name, keeping the closed label low */
 @media (min-aspect-ratio: 1/1) and (min-height: 521px) {
-  .live .proj:not(.is-open) .tag__no { display: block; margin-bottom: .45em; }
+  .live .proj:not(.is-open) .tag__no { display: inline; }
 }
 /* short landscape (phones on their side): name and blurb left, lettering right */
 @media (min-aspect-ratio: 1/1) and (max-height: 520px) {
@@ -346,9 +403,95 @@ ul, ol { list-style: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live .proj, .live .mark, .loader__ball, .loader__groove::after { transition: none; }
+  .live .proj { transition: opacity .2s ease; }
+  .live .mark, .loader__ball, .loader__groove::after { transition: none; }
 }
 @media (forced-colors: active) {
   .glyph { fill: CanvasText; filter: none; }
   .stop { background: CanvasText; }
+}
+
+
+/* ---------- the rail of racks along the bottom of the table ---------- */
+.rail { display: none; }
+.live .rail {
+  display: block; position: relative; z-index: 1; flex: none;
+  touch-action: pan-y; -webkit-user-select: none; user-select: none;
+  padding-top: 1px;
+}
+.live.loading .rail { visibility: hidden; }
+.live .rail__cushion {
+  position: absolute; left: 0; right: 0; top: 6px; height: 12px; border-radius: 6px;
+  background: linear-gradient(#a46138 0%, #6f381c 44%, #3e1608 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 214, 174, .26),
+    inset 0 -2px 3px rgba(0, 0, 0, .52),
+    0 2px 4px rgba(40, 6, 0, .45);
+  pointer-events: none;
+}
+.live .rail__buttons { position: relative; display: flex; z-index: 2; }
+.live .rackbtn {
+  flex: 1 1 0; min-width: 0; min-height: 60px;
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  padding: 0 4px 6px; border: 0; border-radius: 8px; background: none; color: var(--chalk);
+  cursor: pointer; touch-action: manipulation;
+}
+.live .diamond {
+  flex: none; width: 9px; height: 9px; margin-top: 8px;
+  transform: rotate(45deg);
+  background: var(--chalk); opacity: .78;
+  box-shadow: 0 0 0 1px rgba(40, 8, 0, .45);
+}
+.live .rackname {
+  display: block; margin-top: 16px; padding: 0 5px 2px; border-radius: 3px;
+  font: italic 400 clamp(.98rem, .86rem + .35vw, 1.16rem)/1.12 var(--serif);
+  letter-spacing: .01em; opacity: .82; white-space: nowrap;
+}
+.live .rackbtn:hover .rackname { opacity: 1; }
+.live .rackbtn.is-pending .rackname { opacity: 1; text-decoration: underline dotted rgba(251, 241, 220, .75); text-underline-offset: .2em; }
+.live .rackbtn[aria-pressed="true"] .rackname {
+  opacity: 1; color: var(--brass);
+  text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: .22em;
+}
+.live .rackbtn[aria-pressed="true"] .diamond { opacity: 1; background: var(--brass); }
+.live .rackbtn:focus-visible {
+  outline: 3px solid var(--chalk); outline-offset: -3px;
+  box-shadow: 0 0 0 2px rgba(38, 18, 12, .7), inset 0 0 0 1px rgba(38, 18, 12, .35);
+}
+.live .rackbtn:active .rackname { transform: translateY(1px); }
+
+/* ---------- All projects at the foot ---------- */
+.live .all {
+  position: relative; z-index: 4; margin-top: 8px;
+  padding: 14px clamp(12px, 3vw, 22px);
+  background: #651c0c;
+  border: 1.5px solid rgba(251, 241, 220, .45); border-radius: 6px;
+}
+.live .foot__row { gap: .2em 1.1em; }
+.live .ctl--all {
+  display: inline-flex; align-items: center; min-height: 44px; padding: .55em .95em; margin: 0;
+  border: 1.5px solid var(--chalk); border-radius: 4px; background: transparent;
+  color: var(--chalk); text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+.live .ctl--all:hover { background: rgba(251, 241, 220, .12); }
+.live .ctl--all:focus-visible { outline: 3px solid var(--chalk); outline-offset: 3px; }
+.live .foot__ctl .ctl { padding: .55em 0; }
+.live .tag__extra { color: inherit; }
+@media (max-aspect-ratio: 1/1) {
+  .live .foot__row { gap: .15em .8em; }
+  .live .foot__ctl { gap: 0 .95em; }
+  .live .ctl--all { min-height: 44px; padding: .5em .8em; font-size: .58rem; }
+  .live .howto { font-size: .84rem; line-height: 1.32; }
+  .live .foot__row { margin-top: .1em; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  .live .rail .rackbtn { min-height: 44px; padding-bottom: 0; }
+  .live .rackname { margin-top: 8px; font-size: .85rem; }
+  .live .diamond { margin-top: 6px; }
+  .live .rail__cushion { top: 4px; }
+  .live .say { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live .proj { transition: opacity .2s ease; }
+  .live .mark, .loader__ball, .loader__groove::after { transition: none; }
 }

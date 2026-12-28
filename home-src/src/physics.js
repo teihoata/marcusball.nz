@@ -66,7 +66,7 @@ export class World {
     }
     if (this.hole && Math.hypot(x - this.hole.x, y - this.hole.y) < this.hole.r + r * 1.1) return false;
     for (const o of this.balls) {
-      if (o === self || o.state === 'sunk' || o.state === 'sinking') continue;
+      if (o === self || o.state === 'sunk' || o.state === 'sinking' || o.state === 'hidden' || o.state === 'standby' || o.state === 'leaving' || o.state === 'incoming' || o.state === 'wait' || o.state === 'fadeIn' || o.state === 'fadeOut') continue;
       if (Math.hypot(x - o.x, y - o.y) < r + o.r + 2) return false;
     }
     return true;
@@ -93,6 +93,24 @@ export class World {
     const balls = this.balls;
     for (const b of balls) {
       if (b.state === 'sinking' || b.state === 'sunk') continue;
+      if (b.state === 'leaving') {
+        // tipped off the table: it accelerates away and is let go of the edge
+        b.vx += b.exitDir * 9000 * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.vy *= Math.exp(-1.2 * dt);
+        b.z = 0; b.vz = 0; b.air = false;
+        continue;
+      }
+      if (b.state === 'incoming') {
+        // rolls in from the side on a critically damped spring onto its exact slot
+        const ax = (b.slotX - b.x) * 100 - b.vx * 20;
+        const ay = (b.slotY - b.y) * 100 - b.vy * 20;
+        b.vx += ax * dt; b.vy += ay * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt;
+        b.z = 0; b.vz = 0; b.air = false;
+        continue;
+      }
       if (b.immune > 0) b.immune -= dt;
       if (b.state === 'held') {
         let dvx = (b.tx - b.x) * 18, dvy = (b.ty - b.y) * 18;
@@ -133,10 +151,10 @@ export class World {
       // ball vs ball
       for (let i = 0; i < balls.length; i++) {
         const a = balls[i];
-        if (a.air || a.state === 'sinking' || a.state === 'sunk') continue;
+        if (a.air || a.state !== 'free' && a.state !== 'held') continue;
         for (let j = i + 1; j < balls.length; j++) {
           const b = balls[j];
-          if (b.air || b.state === 'sinking' || b.state === 'sunk') continue;
+          if (b.air || b.state !== 'free' && b.state !== 'held') continue;
           let dx = b.x - a.x, dy = b.y - a.y;
           const rr = a.r + b.r;
           const d2 = dx * dx + dy * dy;
@@ -162,7 +180,7 @@ export class World {
       }
       // ball vs letters and edges
       for (const b of balls) {
-        if (b.air || b.state === 'sinking' || b.state === 'sunk') continue;
+        if (b.air || (b.state !== 'free' && b.state !== 'held')) continue;
         const r = b.r;
         for (const s of this.segs) {
           if (b.x < s.minx - r || b.x > s.maxx + r || b.y < s.miny - r || b.y > s.maxy + r) continue;

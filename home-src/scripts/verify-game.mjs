@@ -186,12 +186,18 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 844, height: 390 }
   ok('muting in the game mutes the page', await page.locator('#sound').textContent() === 'Sound: off');
   await ctx.close();
 }
-// no JavaScript: no Play, the list of projects as before
+// no JavaScript: no Play, the plain grouped list of every project
 {
   const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   await page.goto(url);
-  ok('no JS: no Play control, eleven project links', await page.locator('#play').count() === 0 && await page.locator('.proj a.tag').count() === 11);
+  const info = await page.evaluate(() => ({
+    play: document.querySelectorAll('#play').length,
+    groups: [...document.querySelectorAll('.all__group h3')].map((h) => h.textContent),
+    links: [...document.querySelectorAll('.all__link')].map((a) => a.getAttribute('href')),
+  }));
+  const projectHrefs = [...new Set(info.links)];
+  ok('no JS: no Play control, five racks with fourteen linked projects', info.play === 0 && info.groups.join(',') === 'Break,Make,Play,Work,Life' && projectHrefs.length === 14, `${info.groups.join(',')} ${projectHrefs.length}`);
   await ctx.close();
 }
 await browser.close(); server.close();
