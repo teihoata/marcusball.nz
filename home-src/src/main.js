@@ -109,11 +109,33 @@ const pause = (ms = 20) => new Promise((r) => setTimeout(r, ms));
 const root = document.documentElement;
 const TAG_GAP = 7;       // the chalk label sits this far under its ball
 const CUSHION_TOP = 6;   // px from the rail's top to the top of its wooden cushion
+const SLIDE_SEC = 0.42;  // gentle move when only the browser bar changes the height
+
+// DOM measurements are in page pixels even while the page is scrolled, so the fixed table's
+// coordinates mean the same thing wherever the page happens to be. One helper for every read.
+const measureRect = (el) => {
+  const r = el.getBoundingClientRect();
+  const sx = window.scrollX || 0, sy = window.scrollY || 0;
+  return { left: r.left + sx, top: r.top + sy, right: r.right + sx, bottom: r.bottom + sy, width: r.width, height: r.height };
+};
+const pagePoint = (x, y) => [x + (window.scrollX || 0), y + (window.scrollY || 0)];
 
 if (typeof document !== 'undefined') {
   try { boot(); } catch (err) { console.error(err); root.className = ''; }
-  // A new dot can change the size of an open card, so the table re-measures its labels.
-  showStatus('status.json', () => window.__table && window.__table.refreshTags());
+  // The status note can change the footer height once; new dots can resize open cards.
+  let statusNoteMeasured = false;
+  showStatus('status.json', () => {
+    const t = window.__table;
+    if (!t) return;
+    const note = document.querySelector('[data-status-note]');
+    const shown = !!(note && !note.hidden);
+    if (shown && !statusNoteMeasured) {
+      statusNoteMeasured = true;
+      if (t.loaded) t.layout(false); else t.refreshTags();
+    } else {
+      t.refreshTags();
+    }
+  });
 }
 
 function boot() {
@@ -159,13 +181,19 @@ function boot() {
   };
   let rackIndex = rackHash(location.hash);
   if (rackIndex < 0) rackIndex = 0;
+  // Landing back on a list entry from another page (or reloading it) shows the table at the top.
+  if (history.state && history.state.all) {
+    try { history.replaceState({ ...(history.state || {}), table: true, rack: rackIndex, all: false }, '', location.href); } catch (e) { /* ignore */ }
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
   // A plain visit keeps its clean address; the hash appears only when the rack is changed.
   function writeRackHash(index, mode) {
     const h = '#' + RACKS[index].id;
     if (location.hash === h) return;
     try {
-      if (mode === 'push') history.pushState({ rack: index }, '', location.pathname + location.search + h);
-      else history.replaceState({ rack: index }, '', location.pathname + location.search + h);
+      const st = { table: true, rack: index, all: allIsOpen() };
+      if (mode === 'push') history.pushState(st, '', location.pathname + location.search + h);
+      else history.replaceState(st, '', location.pathname + location.search + h);
     } catch (e) { /* sandboxed viewer may not allow changing the address */ }
   }
 
@@ -191,17 +219,94 @@ function boot() {
   const allList = document.getElementById('allList');
   const allClose = document.getElementById('allClose');
   if (allBtn) allBtn.hidden = false;
-  function setAllOpen(open) {
-    if (!allList) return;
-    allList.classList.toggle('is-open', open);
-    if (allBtn) allBtn.setAttribute('aria-expanded', String(open));
-    if (open) {
-      try { allList.scrollIntoView({ block: 'nearest' }); } catch (e) { /* older browsers */ }
-      if (allClose) allClose.focus({ preventScroll: true });
-    } else if (allBtn) allBtn.focus({ preventScroll: true });
+  const allIsOpen = () => !!(allList && allList.classList.contains('is-open'));
+  let allScrollUserUntil = 0, allRackChanged = false, allRackHold = -1;
+  let skipHashUntil = 0;
+  function noteScrollGesture() { allScrollUserUntil = performance.now() + 1400; }
+  function atListTop() {
+    if (!allList) return false;
+    const top = measureRect(allList).top;
+    return (window.scrollY || 0) <= Math.max(0, top - 12) + 4;
   }
-  if (allBtn) allBtn.addEventListener('click', () => setAllOpen(!allList.classList.contains('is-open')));
+
+  // The list is a step in history of its own: Back closes it at the table top on the same rack,
+  // and Close or a second tap pops that step rather than leaving a dead one behind.
+  function setAllOpen(open, opts = {}) {
+    if (!allList) return;
+    const was = allIsOpen();
+    if (open === was) return;
+    if (open) {
+      clearTimeout(closeTimer); closeTimer = 0; clearTimeout(switchTimer); switchTimer = 0; switchTo = null;
+      hovered = null; selected = null; focused = null;
+      if (loaded) refreshTags();
+      allList.classList.add('is-open');
+      if (allBtn) allBtn.setAttribute('aria-expanded', 'true');
+      allRackChanged = false; allRackHold = -1;
+      if (!opts.fromHistory) {
+        try { history.pushState({ ...(history.state || {}), table: true, rack: rackIndex, all: true }, '', location.href); } catch (e) { /* sandboxed viewer */ }
+      }
+      if (!opts.fromHistory) {
+        try { allList.scrollIntoView({ block: 'start' }); } catch (e) { /* older browsers */ }
+      }
+      if (allClose) allClose.focus({ preventScroll: true });
+    } else {
+      if (allRackChanged) allRackHold = rackIndex;
+      allList.classList.remove('is-open');
+      if (allBtn) allBtn.setAttribute('aria-expanded', 'false');
+      if (opts.scrollTop) { try { window.scrollTo(0, 0); } catch (e) { /* ignore */ } }
+      const allEntry = !!(history.state && history.state.all);
+      if (!opts.fromHistory && allEntry) {
+        try { history.back(); } catch (e) { /* ignore */ }
+      }
+      allRackChanged = false;
+      if (allBtn && opts.focus !== false) allBtn.focus({ preventScroll: true });
+    }
+    refreshReachability();
+  }
+  function onListHistory() {
+    const stateAll = !!(history.state && history.state.all);
+    if (stateAll) {
+      if (!allIsOpen()) setAllOpen(true, { fromHistory: true });
+      return;
+    }
+    if (allIsOpen()) {
+      if (allRackChanged) allRackHold = rackIndex;
+      setAllOpen(false, { fromHistory: true, scrollTop: true, focus: false });
+    }
+    if (allRackHold >= 0) {
+      const keep = allRackHold; allRackHold = -1; allRackChanged = false;
+      const h = keep === 0 ? '' : '#' + RACKS[keep].id;
+      try { history.replaceState({ ...(history.state || {}), table: true, rack: keep, all: false }, '', location.pathname + location.search + h); } catch (e) { /* ignore */ }
+      skipHashUntil = performance.now() + 120;
+    }
+  }
+  window.addEventListener('popstate', onListHistory);
+  if (allBtn) allBtn.addEventListener('click', () => setAllOpen(!allIsOpen()));
   if (allClose) allClose.addEventListener('click', () => setAllOpen(false));
+  window.addEventListener('wheel', (e) => {
+    noteScrollGesture();
+    if (allIsOpen() && e.deltaY < 0 && atListTop()) setAllOpen(false, { scrollTop: true });
+  }, { passive: true });
+  let touchDownY = null;
+  window.addEventListener('touchstart', (e) => {
+    const t = e.touches && e.touches[0];
+    touchDownY = t ? t.clientY : null;
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    noteScrollGesture();
+    const t = e.touches && e.touches[0];
+    if (touchDownY == null || !t) return;
+    const dy = t.clientY - touchDownY;
+    touchDownY = t.clientY;
+    if (allIsOpen() && dy > 1 && atListTop()) setAllOpen(false, { scrollTop: true });
+  }, { passive: true });
+  window.addEventListener('touchend', () => { touchDownY = null; }, { passive: true });
+  const onPageScroll = () => {
+    refreshReachability();
+    if (allIsOpen() && (window.scrollY || 0) <= 0 && performance.now() < allScrollUserUntil) setAllOpen(false, { scrollTop: true });
+  };
+  window.addEventListener('scroll', onPageScroll, { passive: true });
+  document.addEventListener('scroll', onPageScroll, { passive: true, capture: true });
 
   /* ---------- light ---------- */
   function buildEnv() {
@@ -281,6 +386,7 @@ function boot() {
       q: vis.core.quaternion.clone(), px: 0, py: 0,
       sq: 0, sqv: 0, sqa: 0, sz: 0, szv: 0, lift: 0, spin: 0, rest: 0,
       tw: 0, th: 0, open: false, tx: 0, ty: 0, lx: -1, ly: -1, anchored: false, dragging: false,
+      wantInert: true, offscreen: false, slideX: 0, slideY: 0, slideT: 0,
     };
   });
   const byId = Object.fromEntries(balls.map((b) => [b.id, b]));
@@ -428,10 +534,10 @@ function boot() {
   function measurePlayArea() {
     let bottom = 0;
     document.querySelectorAll('.glyph, .stop').forEach((el) => {
-      const rc = el.getBoundingClientRect();
+      const rc = measureRect(el);
       bottom = Math.max(bottom, rc.bottom);
     });
-    const railRect = railEl.getBoundingClientRect();
+    const railRect = measureRect(railEl);
     const floorY = railRect.top + CUSHION_TOP;
     area = { top: bottom + Math.max(10, baseR * 0.32), floor: floorY };
     return { glyphBottom: bottom, floorY, railRect };
@@ -556,6 +662,8 @@ function boot() {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(W, H, false);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
     D = 1.12 * Math.max(W, H);
     camera.fov = (2 * Math.atan(H / 2 / D) * 180) / Math.PI;
     camera.aspect = W / H;
@@ -579,7 +687,7 @@ function boot() {
     const bev = Math.max(2, letterH * 0.1);
     document.querySelectorAll('.glyph').forEach((el) => {
       const g = GLYPHS[el.dataset.g];
-      const rc = el.getBoundingClientRect();
+      const rc = measureRect(el);
       const s = rc.height / 100;
       const shape = new THREE.Shape(g.outer.map((p) => new THREE.Vector2(p[0] * s, -p[1] * s)));
       for (const h of g.holes) shape.holes.push(new THREE.Path(h.map((p) => new THREE.Vector2(p[0] * s, -p[1] * s))));
@@ -602,25 +710,31 @@ function boot() {
     world.setPolys(polys);
     playAreaChanged();
 
-    const st = document.querySelector('.stop').getBoundingClientRect();
+    const st = measureRect(document.querySelector('.stop'));
     world.hole = { x: st.left + st.width / 2, y: st.top + st.height / 2, r: st.width / 2 };
     lid.position.set(world.hole.x - W / 2, H / 2 - world.hole.y, 0.2);
     lid.scale.setScalar(world.hole.r * 1.01);
 
     const inRoll = !!(trans && !trans.reduced);
     const inFade = balls.some((b) => b.state === 'fadeIn' || b.state === 'fadeOut');
+    const quietPage = loaded && !first && !reduce && !inRoll && !inFade && !allIsOpen() &&
+      Math.abs(window.scrollY || 0) < 1 && Math.abs(window.scrollX || 0) < 1;
+    const heightOnly = quietPage && oW === W && oH !== H;
+    const keepSliding = quietPage && oW === W && oH === H && balls.some((b) => b.state === 'sliding');
     if (first || !loaded) {
       computeRackLayout(rackIndex);
       placeInitial();
     } else if (inRoll) {
       computeRackLayout(rackIndex);
       for (const b of rackBalls(rackIndex)) {
+        if (b.state === 'sliding') b.state = 'free';
         if (b.state === 'incoming') { /* the spring retargets to the new slot */ }
         if (b.state === 'standby') { b.x = b.slotX; b.y = b.slotY; }
       }
     } else if (inFade) {
       computeRackLayout(rackIndex);
       for (const b of balls) {
+        if (b.state === 'sliding') b.state = 'free';
         if (b.state === 'fadeIn') { b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y; }
       }
     } else {
@@ -628,16 +742,29 @@ function boot() {
       const list = rackBalls(rackIndex);
       const busyBall = list.some((b) => b.dragging || b.state === 'held' || b.state === 'sinking' || b.state === 'sunk');
       if (!busyBall) {
-        // A new width can turn one row into two (or back): re-seat the rack on its new slots.
+        // Width or rotation changes seat the rack straight on its new slots; a pure browser-bar
+        // height change glides the resting balls there instead of snapping them.
         for (const b of list) {
+          const canGlide = (heightOnly || keepSliding) && !trans && !grab && !world.sinking &&
+            (b.state === 'sliding' || (b.state === 'free' && b.landed && !b.air && b.z <= 0.001 && Math.abs(b.vz) <= 1 && !b.open));
+          if (canGlide) {
+            b.slideX = b.x; b.slideY = b.y; b.slideT = 0;
+            b.state = 'sliding';
+            b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0; b.air = false; b.landed = true;
+            b.px = b.x; b.py = b.y;
+            continue;
+          }
+          if (b.state === 'sliding') b.state = 'free';
           b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
           b.vx = 0; b.vy = 0;
           if (b.state === 'wait') continue;
           if (b.z > 0.001) { b.landed = false; } else { b.z = 0; b.vz = 0; b.air = false; }
         }
+        syncWorld();
       } else {
         syncWorld();
         for (const b of list) {
+          if (b.state === 'sliding') b.state = 'free';
           if (b.state === 'sunk' || b.state === 'sinking') { b.x = world.hole.x; b.y = world.hole.y; continue; }
           if (b.state === 'wait') { b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y; continue; }
           if (!b.built || !PHYS.has(b.state)) continue;
@@ -652,11 +779,14 @@ function boot() {
     for (const b of balls) b.anchored = false;
     refreshMarkers();
     clampCue();
-    if (!cue.dragging) cue.target = markers[rackIndex] ? markers[rackIndex].x : 0;
-    if (reduce) cue.x = cue.target;
+    if (!cue.dragging) {
+      cue.target = markers[rackIndex] ? markers[rackIndex].x : 0;
+      cue.x = cue.target; cue.vx = 0; cue.lastX = cue.x;
+    }
     cue.y = markers[0] ? markers[0].y : 0;
     positionCueBall();
     updateTags();
+    refreshReachability();
     wake();
   }
 
@@ -719,6 +849,36 @@ function boot() {
     return [W / 2 + (b.x + (b.jx || 0) - W / 2) * k, H / 2 + (b.y - H / 2) * k, b.r * k];
   };
 
+  // A ball's tag is only reachable while the ball is on screen; hidden racks and balls scrolled
+  // out of view drop out of the tab order too.
+  function setBallInert(b, inert) {
+    b.wantInert = inert;
+    if (b.li) b.li.inert = !!(inert || b.offscreen);
+  }
+  function refreshReachability() {
+    if (!W || !H) return;
+    const sx = window.scrollX || 0, sy = window.scrollY || 0;
+    for (const b of balls) {
+      if (!b.li) continue;
+      let off = false;
+      if (b.active && b.built) {
+        const [px, py, pr] = project(b);
+        const top = py - sy - pr, bottom = py - sy + pr;
+        const left = px - sx - pr, right = px - sx + pr;
+        off = bottom < -2 || top > H + 2 || right < -2 || left > W + 2;
+      }
+      if (off !== b.offscreen) {
+        b.offscreen = off;
+        b.li.inert = !!(b.wantInert || b.offscreen);
+      }
+    }
+    if (railEl) {
+      const r = railEl.getBoundingClientRect();
+      const off = r.bottom < -2 || r.top > H + 2;
+      if (railEl.inert !== off) railEl.inert = off;
+    }
+  }
+
   function updateTags() {
     const floorLimit = Math.max(40, area.floor - 6);
     const live = [];
@@ -728,7 +888,7 @@ function boot() {
       const gone = b.state === 'sinking' || b.state === 'sunk';
       if (gone !== !!b.gone) { b.gone = gone; b.li.classList.toggle('is-gone', gone); }
       if (!shown) continue;
-      if (!(b.state === 'free' || b.state === 'held' || b.state === 'wait' || b.state === 'sinking' || b.state === 'sunk' || b.state === 'fadeIn')) continue;
+      if (!(b.state === 'free' || b.state === 'held' || b.state === 'wait' || b.state === 'sinking' || b.state === 'sunk' || b.state === 'fadeIn' || b.state === 'sliding')) continue;
       if (b.open && b.anchored) {
         live.push({ b, x: b.lx, y: b.ly, w: b.tw, h: b.th, movable: false });
         continue;
@@ -826,7 +986,7 @@ function boot() {
       b.vis.group.visible = false;
       b.blob.visible = false;
     }
-    if (b.li) { b.li.classList.remove('is-open', 'is-in', 'is-gone'); b.li.inert = true; }
+    if (b.li) { b.li.classList.remove('is-open', 'is-in', 'is-gone'); setBallInert(b, true); }
   }
   function showAtSlot(b) {
     b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
@@ -835,14 +995,14 @@ function boot() {
     b.fade = 1; applyFade(b, 1);
     if (b.built) { b.vis.group.visible = true; b.blob.visible = true; }
     b.state = 'free'; b.landed = true;
-    if (b.li) { b.li.classList.add('is-in'); b.li.classList.remove('is-gone'); b.li.inert = false; }
+    if (b.li) { b.li.classList.add('is-in'); b.li.classList.remove('is-gone'); setBallInert(b, false); }
   }
 
   /* ---------- rail markers and the 3D cue ball ---------- */
   function refreshMarkers() {
     if (!railEl) { markers = []; return; }
     markers = rackBtns.map((btn) => {
-      const d = btn.querySelector('.diamond').getBoundingClientRect();
+      const d = measureRect(btn.querySelector('.diamond'));
       return { x: d.left + d.width / 2, y: d.top + d.height / 2 };
     });
   }
@@ -990,7 +1150,18 @@ function boot() {
     wake();
   }
   document.getElementById('toastStay').addEventListener('click', cancelSink);
-  window.addEventListener('pageshow', (e) => { if (e.persisted) { cancelSink(); wake(); } });
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    // Coming back from another page (a project opened from the list): show the table at the top.
+    if (allIsOpen()) setAllOpen(false, { fromHistory: true, scrollTop: true, focus: false });
+    if (history.state && history.state.all) {
+      try { history.replaceState({ ...(history.state || {}), table: true, rack: rackIndex, all: false }, '', location.href); } catch (err) { /* ignore */ }
+    }
+    try { window.scrollTo(0, 0); } catch (err) { /* ignore */ }
+    cancelSink();
+    if (loaded && !dead) layout(false);
+    wake();
+  });
   function go(url) {
     if (window.__noNav) { window.__went = url; return; }
     window.location.assign(url);
@@ -1029,7 +1200,10 @@ function boot() {
     const nextIds = rackIds(index);
     ensureBuilt(nextIds);
     rackIndex = index;
-    if (!opts.fromHistory) writeRackHash(index, 'push');
+    if (!opts.fromHistory) {
+      if (allIsOpen()) { allRackChanged = true; writeRackHash(index, 'replace'); }
+      else writeRackHash(index, 'push');
+    }
 
     // Work out the new rack before touching the old one.
     const lay = computeRackLayout(index);
@@ -1039,11 +1213,11 @@ function boot() {
         if (keep) {
           b.li.hidden = false;
           b.li.classList.remove('is-in', 'is-open', 'is-gone');
-          b.li.inert = true;
+          setBallInert(b, true);
         } else {
           b.li.hidden = true;
           b.li.classList.remove('is-in', 'is-open', 'is-gone');
-          b.li.inert = true;
+          setBallInert(b, true);
         }
       }
       if (keep) {
@@ -1057,7 +1231,7 @@ function boot() {
           b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
           b.state = 'fadeIn'; b.fade = 0;
           if (b.built) { b.blob.visible = true; applyFade(b, 0); b.q.copy(b.q0 || b.q); b.vis.core.quaternion.copy(b.q); }
-          if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+          if (b.li) { b.li.classList.add('is-in'); setBallInert(b, false); }
         } else {
           b.state = 'standby';
           b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
@@ -1094,6 +1268,7 @@ function boot() {
     if (reduce) {
       trans = null;
       updateTags();
+      refreshReachability();
       wake();
       positionCueBall();
       return;
@@ -1169,13 +1344,14 @@ function boot() {
         b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0; b.air = false;
         b.state = 'free'; b.landed = true; b.enterT = 0;
         b.rest = 0; b.sq = b.sqv = b.sz = b.szv = 0; b.lift = 0;
-        if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+        if (b.li) { b.li.classList.add('is-in'); setBallInert(b, false); }
       }
     }
     if (!balls.some((b) => b.active && b.state === 'incoming')) {
       trans = null;
       syncWorld();
       updateTags();
+      refreshReachability();
       wake(0.4);
     }
   }
@@ -1195,11 +1371,12 @@ function boot() {
         if (a >= 1) {
           b.x = b.slotX; b.y = b.slotY; b.px = b.x; b.py = b.y;
           b.state = 'free'; b.landed = true; b.fade = 1;
-          if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+          if (b.li) { b.li.classList.add('is-in'); setBallInert(b, false); }
         }
       }
     }
     if (any) syncWorld();
+    if (!any) refreshReachability();
     return any;
   }
 
@@ -1227,14 +1404,16 @@ function boot() {
 
   window.addEventListener('pointerdown', (e) => {
     if (e.button || dead || playing()) return;
+    refreshReachability();
     const el = e.target instanceof Element ? e.target : null;
     if (el && el.closest('.all, .foot, .toast')) return;
     wake();
     const onCard = el && el.closest('.proj.is-open');
+    const [px, py] = pagePoint(e.clientX, e.clientY);
     let hit = null;
     if (!onCard) {
       // The cue ball sits over the rail's diamond; a name is still a name.
-      if (!(el && el.closest('.rackname'))) hit = pick(e.clientX, e.clientY);
+      if (!(el && el.closest('.rackname'))) hit = pick(px, py);
     }
     if (hit === 'cue') {
       if (grab) return;
@@ -1250,7 +1429,8 @@ function boot() {
     }
     if (!hit) {
       if (el && el.closest('.proj, .toast, .rail, button, a')) {
-        // a click on a label or control is theirs; still close an open card if it was elsewhere
+        // a click on a label or control is theirs, and a fresh press there is not the ghost of a throw
+        lastGesture = -1e9;
         if (!(el.closest('.proj'))) {
           clearTimeout(closeTimer); closeTimer = 0; hovered = null; selected = null; refreshTags();
         }
@@ -1264,7 +1444,7 @@ function boot() {
     e.preventDefault();
     lastGesture = performance.now();
     if (hit === 'marble') { grab = { marble: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, t: lastGesture }; return; }
-    const [tx, ty] = toTable(hit, e.clientX, e.clientY);
+    const [tx, ty] = toTable(hit, px, py);
     grab = { b: hit, id: e.pointerId, sx: e.clientX, sy: e.clientY, t: lastGesture, moved: false, ox: hit.x - tx, oy: hit.y - ty };
     // Pressing only pins the ball where it is. It is not lifted, moved or thrown
     // until the pointer has actually travelled (see pointermove).
@@ -1280,8 +1460,9 @@ function boot() {
     if (grab && e.pointerId === grab.id) {
       if (grab.marble) return;
       if (grab.cue) {
-        const rect = railEl.getBoundingClientRect();
-        const nx = clamp(e.clientX, rect.left + 16, rect.right - 16);
+        const rect = measureRect(railEl);
+        const [px] = pagePoint(e.clientX, e.clientY);
+        const nx = clamp(px, rect.left + 16, rect.right - 16);
         if (Math.abs(nx - grab.sx) > 1 || Math.abs(e.clientY - grab.sy) > 1) grab.moved = true;
         cue.x = nx; cue.vx = 0; cue.moved = grab.moved;
         cue.y = markers[0] ? markers[0].y : cue.y;
@@ -1302,7 +1483,8 @@ function boot() {
         refreshTags();
       }
       if (grab.moved) {
-        const [tx, ty] = toTable(b, e.clientX, e.clientY);
+        const [px, py] = pagePoint(e.clientX, e.clientY);
+        const [tx, ty] = toTable(b, px, py);
         b.tx = clamp(tx + grab.ox, b.r, W - b.r); b.ty = clamp(ty + grab.oy, b.r, Math.max(b.r, world.H - b.r));
       }
       wake();
@@ -1321,10 +1503,11 @@ function boot() {
         clearTimeout(closeTimer); closeTimer = 0; clearTimeout(switchTimer); switchTimer = 0; switchTo = null;
         return;
       }
-      const hit = pick(e.clientX, e.clientY);
+      const [px, py] = pagePoint(e.clientX, e.clientY);
+      const hit = pick(px, py);
       const hb = hit && hit !== 'marble' && hit !== 'cue' ? hit : null;
       root.style.cursor = hit === 'cue' ? 'grab' : hit === 'marble' ? 'pointer' : hb ? 'grab' : '';
-      hoverMove(hb, e.clientX, e.clientY);
+      hoverMove(hb, px, py);
       wake();
     }
   }, { passive: true });
@@ -1476,7 +1659,7 @@ function boot() {
   function busy() {
     if (trans || grab || world.sinking) return true;
     for (const b of balls) {
-      if (b.state === 'wait' || b.state === 'leaving' || b.state === 'incoming' || b.state === 'fadeIn' || b.state === 'fadeOut' || b.state === 'held' || b.state === 'sinking') return true;
+      if (b.state === 'wait' || b.state === 'leaving' || b.state === 'incoming' || b.state === 'fadeIn' || b.state === 'fadeOut' || b.state === 'held' || b.state === 'sinking' || b.state === 'sliding') return true;
       if (b.state === 'free' && b.built) {
         if (b.air || b.z > 0.001 || Math.abs(b.vz) > 1 || Math.hypot(b.vx, b.vy) > 0.4) return true;
         if (Math.abs(b.sq) > 0.002 || Math.abs(b.sqv) > 0.6 || Math.abs(b.sz) > 0.002 || Math.abs(b.szv) > 0.6) return true;
@@ -1524,6 +1707,24 @@ function boot() {
     updateFades(dt);
     updateTransition(dt);
 
+    // a small height-only change glides resting balls to their new slots
+    let slid = false;
+    for (const b of balls) {
+      if (b.state !== 'sliding') continue;
+      b.slideT += dt;
+      const u = Math.min(1, b.slideT / SLIDE_SEC);
+      const e = u * u * (3 - 2 * u);
+      b.x = b.slideX + (b.slotX - b.slideX) * e;
+      b.y = b.slideY + (b.slotY - b.slideY) * e;
+      if (u >= 1) {
+        b.x = b.slotX; b.y = b.slotY;
+        b.state = 'free'; b.landed = true; b.z = 0; b.vz = 0; b.air = false;
+        syncWorld();
+        slid = true;
+      }
+    }
+    if (slid) refreshReachability();
+
     // the phone rings now and then (a timer schedules each ring, see startPhoneRings)
     if (phone && ringT > 0) {
       const before = ringT;
@@ -1563,7 +1764,7 @@ function boot() {
     // meshes
     for (const b of balls) {
       if (!b.built) continue;
-      if (!['free', 'held', 'leaving', 'incoming', 'sinking', 'fadeIn', 'fadeOut'].includes(b.state)) continue;
+      if (!['free', 'held', 'leaving', 'incoming', 'sinking', 'fadeIn', 'fadeOut', 'sliding'].includes(b.state)) continue;
       // never leave one stuck inside a letter
       if (b.state === 'free' && !b.air && world.insidePoly(b.x, b.y)) [b.x, b.y] = world.findFree(b.x, b.y, b.r, b);
 
@@ -1782,10 +1983,10 @@ function boot() {
         b.state = 'free'; b.landed = true;
         b.q.copy(b.q0 || b.q); b.vis.core.quaternion.copy(b.q);
         b.vis.group.visible = true; b.blob.visible = true;
-        if (b.li) { b.li.classList.add('is-landed', 'is-in'); b.li.inert = false; }
+        if (b.li) { b.li.classList.add('is-landed', 'is-in'); setBallInert(b, false); }
       } else {
         b.state = 'wait'; b.delay = 0.05 + [0, 3, 1, 5, 2, 6, 4][i % 7] * 0.12;
-        if (b.li) { b.li.classList.add('is-in'); b.li.inert = false; }
+        if (b.li) { b.li.classList.add('is-in'); setBallInert(b, false); }
       }
     });
     syncWorld();
@@ -1807,6 +2008,8 @@ function boot() {
       ball: (id) => byId[id].vis.group,
       ensureAllBalls,
     });
+    refreshReachability();
+    requestAnimationFrame(() => { if (!dead) layout(false); });
   }
   // never leave anyone watching a loader: if it has not finished, show the plain page
   const bail = setTimeout(() => { if (!loaded) fail(new Error('loading took too long')); }, 20000);
@@ -1818,6 +2021,7 @@ function boot() {
   window.addEventListener('load', () => setTimeout(() => { if (!dead) layout(false); }, 60));
 
   function onHashNav() {
+    if (performance.now() < skipHashUntil) return;
     if (playing() || location.hash === '#play') return; // '#play' belongs to the game (game/entry.js opens it)
     const i = rackHash(location.hash);
     if (i >= 0) {

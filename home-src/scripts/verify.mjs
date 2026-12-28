@@ -27,9 +27,20 @@ const projById = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
 const projectUrl = (p) => p.url;
 const sameUrl = (a, b) => { try { return new URL(a).href === new URL(b).href; } catch { return false; } };
 
+// The live site serves /status.json, so serve a fresh sample here too: every project has a dot.
+const sampleStatus = () => JSON.stringify({
+  checked: new Date().toISOString(),
+  projects: Object.fromEntries(PROJECTS.map((p, i) => [p.id, { up: i % 4 !== 1, checked: new Date().toISOString() }])),
+});
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
-  let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
+  const raw = decodeURIComponent(req.url.split('?')[0]);
+  if (raw === '/status.json') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(sampleStatus());
+    return;
+  }
+  let p = raw; if (p.endsWith('/')) p += 'index.html';
   const file = path.join(rootDir, p);
   if (!file.startsWith(rootDir) || !fs.existsSync(file)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream' }); fs.createReadStream(file).pipe(res);
@@ -59,16 +70,25 @@ const tagsShown = (page) => page.waitForFunction(() => {
   });
 }, null, { timeout: 15000 * slow });
 
-async function open(opts = {}, at = '') {
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...opts });
-  const page = await ctx.newPage();
+async function primePage(page, allowNav = false) {
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) console.log('[console.error]', m.text()); });
+  // software WebGL on a busy machine can take longer than the page's 20 s patience with its loader
   await page.addInitScript(() => {
+    const timeout = window.setTimeout;
+    window.setTimeout = (fn, ms, ...rest) => timeout(fn, ms === 20000 ? 600000 : ms, ...rest);
+  });
+  if (!allowNav) await page.addInitScript(() => {
     window.__noNav = true;
     // record (and stop) real link navigations; clicks the page itself suppresses never get here
     document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a'); if (a) { window.__clicked = a.href; e.preventDefault(); } });
   });
+}
+async function open(opts = {}, at = '') {
+  const { allowNav = false, ...ctxOpts } = opts;
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...ctxOpts });
+  const page = await ctx.newPage();
+  await primePage(page, allowNav);
   await page.goto(url + at);
   await page.waitForFunction(() => window.__table && window.__table.loaded, null, { timeout: SETTLE_TIMEOUT });
   await settled(page);
@@ -701,6 +721,314 @@ if (want('10')) {
   await settled(page);
   ok('change after 30s settles on Work', await page.evaluate(() => window.__table.rackId === 'work' && location.hash === '#work'));
   await ctx.close();
+}
+
+
+// ---------- helpers for the All projects / layout checks ----------
+async function waitTable(page) {
+  await page.waitForFunction(() => window.__table && window.__table.loaded, null, { timeout: SETTLE_TIMEOUT });
+  await settled(page);
+  await tagsShown(page).catch(() => {});
+  await page.waitForTimeout(500);
+}
+const listIsOpen = (page) => page.evaluate(() => document.getElementById('allList').classList.contains('is-open'));
+async function waitListClosed(page) {
+  await page.waitForFunction(() => !document.getElementById('allList').classList.contains('is-open') && Math.abs(scrollY) < 1, null, { timeout: 15000 * slow });
+  await waitTable(page);
+}
+async function checkListDots(page, label) {
+  await page.waitForFunction(() => {
+    const spots = [...document.querySelectorAll('#allList .all__item [data-status]')];
+    return spots.length > 0 && spots.every((s) => !s.hidden && s.querySelector('.status__dot') && s.dataset.state);
+  }, null, { timeout: 15000 * slow }).catch(() => {});
+  const info = await page.evaluate(() => [...document.querySelectorAll('#allList .all__item')].map((item) => {
+    const status = item.querySelector('[data-status]');
+    const dot = status && status.querySelector('.status__dot');
+    const name = item.querySelector('.all__link');
+    const ir = item.getBoundingClientRect(), sr = status ? status.getBoundingClientRect() : null;
+    const dr = dot ? dot.getBoundingClientRect() : null, nr = name ? name.getBoundingClientRect() : null;
+    return { id: item.dataset.id, hidden: status ? status.hidden : true, state: status ? status.dataset.state : null,
+      ir: ir.toJSON(), sr: sr && sr.toJSON(), dr: dr && dr.toJSON(), nr: nr && nr.toJSON() };
+  }));
+  const wantDot = (id) => { const p = projById[id]; return !!p && (!/^https:\/\/github\.com\//.test(p.url) || !!p.health); };
+  const withDots = info.filter((x) => wantDot(x.id));
+  const dotsInItem = withDots.length > 0 && withDots.every((x) => x.sr && x.dr && x.sr.width > 0 && x.dr.width > 0 && !x.hidden && ['up', 'down', 'unknown'].includes(x.state) &&
+    x.dr.left >= x.ir.left - 1 && x.dr.right <= x.ir.right + 1 && x.dr.top >= x.ir.top - 1 && x.dr.bottom <= x.ir.bottom + 1);
+  const besideName = withDots.every((x) => x.nr && x.dr && x.dr.left >= x.nr.left - 2 && x.dr.left <= x.nr.left + 18 && x.dr.top >= x.nr.top - 2 && x.dr.top <= x.nr.bottom + 28);
+  const places = new Set(withDots.map((x) => `${Math.round(x.dr?.left)},${Math.round(x.dr?.top)}`));
+  ok(`${label}: every list item has its own status dot beside its name`, dotsInItem && besideName && places.size === withDots.length,
+    JSON.stringify(withDots.slice(0, 6).map((x) => [x.id, x.state, x.dr && Math.round(x.dr.left - x.nr.left), x.dr && Math.round(x.dr.top - x.nr.bottom)])));
+}
+async function expectTable(page, label) {
+  await page.waitForFunction(() => window.__table && window.__table.loaded, null, { timeout: SETTLE_TIMEOUT });
+  await settled(page);
+  await page.waitForTimeout(450);
+  const info = await page.evaluate(() => {
+    const t = window.__table;
+    const sx = scrollX, sy = scrollY;
+    const ids = t.racks[t.rack].projects;
+    const D = 1.12 * Math.max(innerWidth, innerHeight);
+    const rectOf = (el) => { const r = el.getBoundingClientRect(); return { left: r.left + sx, right: r.right + sx, top: r.top + sy, bottom: r.bottom + sy, width: r.width, height: r.height }; };
+    const glyphRects = [...document.querySelectorAll('.glyph')].map(rectOf);
+    const stopRect = rectOf(document.querySelector('.stop'));
+    const markersDom = [...document.querySelectorAll('.rackbtn .diamond')].map((el) => { const r = rectOf(el); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const tmarkers = t.markers();
+    const balls = ids.map((id) => {
+      const b = t.byId[id];
+      const zc = b.vis.group.position.z, k = D / (D - zc);
+      const psx = innerWidth / 2 + (b.x - innerWidth / 2) * k, psy = innerHeight / 2 + (b.y - innerHeight / 2) * k, psr = b.r * k;
+      const tag = rectOf(b.li);
+      return { id, x: b.x, y: b.y, slotX: b.slotX, slotY: b.slotY, r: b.r, state: b.state, landed: b.landed, z: b.z,
+        psx, psy, psr, visible: b.vis.group.visible, blob: b.blob.visible, hidden: b.li.hidden, inert: b.li.inert, tag };
+    });
+    const polyBoxes = (t.world.polys || []).map((poly) => {
+      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (const p of poly) { left = Math.min(left, p[0]); right = Math.max(right, p[0]); top = Math.min(top, p[1]); bottom = Math.max(bottom, p[1]); }
+      return { left, right, top, bottom };
+    });
+    return {
+      rack: t.rackId, hash: location.hash, sx, sy, listOpen: document.getElementById('allList').classList.contains('is-open'),
+      innerW: innerWidth, innerH: innerHeight, glyphRects, stopRect, markersDom, tmarkers, balls, polyBoxes, hole: t.world.hole,
+      cue: { x: t.cue.x, y: t.cue.y, r: t.cue.screenR }, rackIndex: t.rack,
+    };
+  });
+  const slotsOk = info.balls.every((b) => b.state === 'free' && b.landed && b.z === 0 && Math.hypot(b.x - b.slotX, b.y - b.slotY) < 0.75);
+  ok(`${label}: balls on their slots`, slotsOk, JSON.stringify(info.balls.map((b) => [b.id, b.state, b.landed, +b.z.toFixed(2), +Math.hypot(b.x - b.slotX, b.y - b.slotY).toFixed(2)])));
+  const tagsOk = info.balls.every((b) => b.visible && b.blob && !b.hidden && !b.inert &&
+    b.tag.top >= b.psy + b.psr - 1 && b.tag.top >= info.sy - 1 && b.tag.bottom <= info.sy + info.innerH + 1);
+  ok(`${label}: tags visible under their balls`, tagsOk, JSON.stringify(info.balls.map((b) => [b.id, Math.round(b.tag.top), +(b.psy + b.psr).toFixed(1), b.inert])));
+  const lettersOk = info.polyBoxes.length === info.glyphRects.length && info.glyphRects.every((g, i) => {
+    const p = info.polyBoxes[i];
+    return Math.abs(p.top - g.top) < 2.5 && Math.abs(p.bottom - g.bottom) < 2.5 && Math.abs(p.left - g.left) < 2.5 && Math.abs(p.right - g.right) < 2.5;
+  });
+  ok(`${label}: letters match their DOM boxes`, lettersOk, JSON.stringify(info.glyphRects.map((g, i) => [Math.round(g.left), Math.round(g.top), info.polyBoxes[i] && Math.round(info.polyBoxes[i].left), info.polyBoxes[i] && Math.round(info.polyBoxes[i].top)])));
+  const holeOk = Math.abs(info.hole.x - (info.stopRect.left + info.stopRect.width / 2)) < 1 &&
+    Math.abs(info.hole.y - (info.stopRect.top + info.stopRect.height / 2)) < 1 &&
+    Math.abs(info.hole.r - info.stopRect.width / 2) < 1;
+  ok(`${label}: hole matches the full stop`, holeOk, JSON.stringify({ hole: info.hole, stop: info.stopRect }));
+  const markersOk = info.markersDom.length === info.tmarkers.length && info.tmarkers.every((m, i) => Math.hypot(m.x - info.markersDom[i].x, m.y - info.markersDom[i].y) < 1);
+  ok(`${label}: rail markers match the DOM`, markersOk, JSON.stringify(info.tmarkers.map((m, i) => [Math.round(m.x), Math.round(m.y), Math.round(info.markersDom[i]?.x - m.x), Math.round(info.markersDom[i]?.y - m.y)])));
+  const cueOk = info.tmarkers.length > 0 && Math.abs(info.cue.y - info.tmarkers[0].y) < 1 &&
+    Math.abs(info.cue.x - info.tmarkers[info.rackIndex].x) < 2.5;
+  ok(`${label}: cue ball sits on its rail marker`, cueOk, JSON.stringify({ cue: info.cue, marker: info.tmarkers[info.rackIndex], first: info.tmarkers[0] }));
+  return info;
+}
+async function openAll(page) {
+  await page.evaluate(() => document.getElementById('allBtn').click());
+  await page.waitForFunction(() => document.getElementById('allList').classList.contains('is-open'), null, { timeout: 5000 * slow });
+  await page.waitForTimeout(350);
+}
+async function scrollUpAway(page, vp) {
+  if (vp.hasTouch) {
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts ? [{ x: pts[0], y: pts[1] }] : [] });
+    await send('touchStart', [200, 240]);
+    for (let i = 1; i <= 8; i++) await send('touchMove', [200, 240 + i * 22]);
+    await send('touchEnd');
+  } else {
+    await page.mouse.move(300, 400);
+    await page.mouse.wheel(0, -600);
+  }
+  await page.waitForTimeout(500);
+}
+async function sampleResize(page, size) {
+  await page.evaluate(() => {
+    const t = window.__table;
+    const ids = t.racks[t.rack].projects;
+    window.__samples = [];
+    window.__samplesDone = false;
+    const start = performance.now();
+    const loop = (now) => {
+      window.__samples.push({ t: now, p: ids.map((id) => { const b = t.byId[id]; return [b.x, b.y, b.z, b.state, b.landed]; }) });
+      if (now - start < 800 || window.__samples.length < 10) requestAnimationFrame(loop);
+      else window.__samplesDone = true;
+    };
+    requestAnimationFrame(loop);
+  });
+  await page.setViewportSize(size);
+  await page.waitForFunction(() => window.__samplesDone === true, null, { timeout: 60000 * slow });
+  await page.waitForTimeout(100);
+  return page.evaluate(() => window.__samples);
+}
+function maxStep(samples) {
+  let max = 0, badState = null, maxZ = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i];
+    for (let j = 0; j < b.p.length; j++) {
+      const A = a.p[j], B = b.p[j];
+      max = Math.max(max, Math.hypot(B[0] - A[0], B[1] - A[1]));
+      maxZ = Math.max(maxZ, Math.abs(B[2]));
+      if (!['free', 'sliding'].includes(B[3]) || !B[4]) badState = B[3];
+    }
+  }
+  return { max, maxZ, badState, count: samples.length };
+}
+
+// 11. All projects: scroll/resize layout, ways back and history, address-bar height, list dots, pointer while scrolled
+if (want('11')) {
+  const vps = [
+    { name: '390', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, shortH: 760, landscape: { width: 844, height: 390 } },
+    { name: '1280', viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false, shortH: 716, landscape: { width: 800, height: 1280 } },
+  ];
+  const vpOnly = process.env.VERIFY_VP ? process.env.VERIFY_VP.split(',') : null;
+  for (const vp of vps.filter((v) => !vpOnly || vpOnly.includes(v.name))) {
+    const ctxOpts = (extra = {}) => ({ viewport: vp.viewport, hasTouch: vp.hasTouch, isMobile: vp.isMobile, deviceScaleFactor: vp.deviceScaleFactor, ...extra });
+    // resize while scrolled (both directions, and a rotation), with a rack chosen so "same rack" is meaningful
+    {
+      const { ctx, page } = await open(ctxOpts());
+      await goRackId(page, 'make');
+      await openAll(page);
+      const opened = await page.evaluate(() => ({ y: scrollY, sh: document.documentElement.scrollHeight, ih: innerHeight }));
+      ok(`${vp.name}: All projects opens and scrolls the page to the list`, opened.y > 100 && opened.sh > opened.ih, JSON.stringify(opened));
+      await checkListDots(page, `${vp.name}: list`);
+      await page.evaluate(() => scrollTo(0, 1200));
+      await page.waitForTimeout(150);
+      await page.setViewportSize({ width: vp.viewport.width, height: vp.shortH });
+      await page.waitForTimeout(550);
+      await page.evaluate(() => document.getElementById('allClose').click());
+      await waitListClosed(page);
+      const afterShort = await expectTable(page, `${vp.name}: after height down while scrolled, Close`);
+      ok(`${vp.name}: Close returns to the table top on the same rack`, afterShort.rack === 'make' && afterShort.sy === 0 && !afterShort.listOpen, JSON.stringify({ rack: afterShort.rack, y: afterShort.sy, open: afterShort.listOpen }));
+
+      await openAll(page);
+      await page.evaluate(() => scrollTo(0, 1200));
+      await page.waitForTimeout(150);
+      await page.setViewportSize({ width: vp.viewport.width, height: vp.viewport.height });
+      await page.waitForTimeout(550);
+      await page.evaluate(() => { const l = document.getElementById('allList'); scrollTo(0, l.getBoundingClientRect().top + scrollY - 12); });
+      await page.waitForTimeout(100);
+      await scrollUpAway(page, vp);
+      await waitListClosed(page);
+      const afterUp = await expectTable(page, `${vp.name}: after height back while scrolled, scroll up`);
+      ok(`${vp.name}: scrolling up closes the list and returns to the table top`, !afterUp.listOpen && afterUp.sy === 0 && afterUp.rack === 'make', JSON.stringify({ rack: afterUp.rack, y: afterUp.sy, open: afterUp.listOpen }));
+
+      await openAll(page);
+      await page.evaluate(() => scrollTo(0, 1200));
+      await page.waitForTimeout(150);
+      await page.setViewportSize(vp.landscape);
+      await page.waitForTimeout(650);
+      await page.evaluate(() => document.getElementById('allClose').click());
+      await waitListClosed(page);
+      const rotated = await expectTable(page, `${vp.name}: after rotation while scrolled, Close`);
+      ok(`${vp.name}: rotation keeps the same rack and returns to the top`, rotated.rack === 'make' && rotated.sy === 0, JSON.stringify({ rack: rotated.rack, y: rotated.sy }));
+      await ctx.close();
+    }
+    // height-only change alone (no re-drop, no jump), then ways back and history
+    {
+      const { ctx, page } = await open(ctxOpts());
+      const down = await sampleResize(page, { width: vp.viewport.width, height: vp.shortH });
+      const dstat = maxStep(down);
+      ok(`${vp.name}: height change down does not re-drop or jump the balls`, dstat.count >= 10 && dstat.badState === null && dstat.maxZ < 0.05 && dstat.max < 45, JSON.stringify(dstat));
+      await expectTable(page, `${vp.name}: after height down at top`);
+      const up = await sampleResize(page, { width: vp.viewport.width, height: vp.viewport.height });
+      const ustat = maxStep(up);
+      ok(`${vp.name}: height change back up does not re-drop or jump the balls`, ustat.count >= 10 && ustat.badState === null && ustat.maxZ < 0.05 && ustat.max < 45, JSON.stringify(ustat));
+      await expectTable(page, `${vp.name}: after height back up at top`);
+      await openAll(page);
+      await page.click('#allBtn'); // second tap closes (Playwright scrolls the footer button back into view)
+      await waitListClosed(page);
+      const second = await expectTable(page, `${vp.name}: after second tap on All projects`);
+      ok(`${vp.name}: second tap closes the list and returns to the table top`, !second.listOpen && second.sy === 0);
+      await openAll(page);
+      await page.evaluate(() => history.back());
+      await waitListClosed(page);
+      const back = await expectTable(page, `${vp.name}: after Back from the list`);
+      ok(`${vp.name}: Back closes the list at the table top`, !back.listOpen && back.sy === 0);
+      await goRackId(page, 'work');
+      await openAll(page);
+      await page.evaluate(() => history.back());
+      await waitListClosed(page);
+      const backRack = await expectTable(page, `${vp.name}: after Back from the list on Work`);
+      ok(`${vp.name}: Back closes the list on the same rack`, backRack.rack === 'work' && backRack.hash === '#work' && backRack.sy === 0 && !backRack.listOpen, JSON.stringify({ rack: backRack.rack, hash: backRack.hash, sy: backRack.sy }));
+      await openAll(page);
+      await scrollUpAway(page, vp);
+      await waitListClosed(page);
+      const upWay = await expectTable(page, `${vp.name}: after scrolling up from the list`);
+      ok(`${vp.name}: scrolling up closes the list on the same rack`, upWay.rack === 'work' && upWay.sy === 0 && !upWay.listOpen);
+      // pointer handling while the page is scrolled a little: throw, drag the cue, swipe, sink
+      await goRackId(page, 'break');
+      await openAll(page);
+      await page.evaluate(() => scrollTo(0, 100));
+      await page.waitForTimeout(350);
+      const scrolled = await page.evaluate(() => scrollY);
+      ok(`${vp.name}: table visible when scrolled a little`, scrolled === 100, String(scrolled));
+      await expectTable(page, `${vp.name}: table while scrolled a little`);
+      const p = await pos(page, 'capybara');
+      const scrollY = await page.evaluate(() => scrollY);
+      const cy = p.y - scrollY;
+      if (vp.hasTouch) {
+        const cdp = await ctx.newCDPSession(page);
+        const send = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts ? [{ x: pts[0], y: pts[1] }] : [] });
+        await send('touchStart', [p.x, cy]);
+        for (let i = 1; i <= 8; i++) await send('touchMove', [p.x - i * 18, cy - i * 3]);
+        await send('touchEnd');
+      } else {
+        await page.mouse.move(p.x, cy); await page.mouse.down();
+        for (let i = 1; i <= 8; i++) await page.mouse.move(p.x - i * 18, cy - i * 3);
+        await page.mouse.up();
+      }
+      await page.waitForTimeout(350);
+      const q = await pos(page, 'capybara');
+      ok(`${vp.name}: throw while scrolled moves the ball`, q.x < p.x - 70 && await page.evaluate(() => !window.__went), `${p.x.toFixed(0)} -> ${q.x.toFixed(0)}`);
+      // drag cue ball while scrolled and snap back to its own marker
+      const cueInfo = await page.evaluate(() => { const t = window.__table, m = t.markers(); return { x: t.cue.x, y: t.cue.y, mx: m[t.rack].x, my: m[0].y, rack: t.rackId }; });
+      const cueCy = cueInfo.y - scrollY;
+      await page.mouse.move(cueInfo.x, cueCy); await page.mouse.down();
+      await page.mouse.move(cueInfo.x + 14, cueCy, { steps: 3 });
+      const cueMoved = await page.evaluate(() => ({ x: window.__table.cue.x, y: window.__table.cue.y }));
+      await page.mouse.move(cueInfo.mx, cueCy, { steps: 4 }); await page.mouse.up();
+      await page.waitForTimeout(250);
+      ok(`${vp.name}: cue drag follows the pointer in page coordinates`, Math.abs(cueMoved.x - (cueInfo.x + 14)) < 3 && Math.abs(cueMoved.y - cueInfo.my) < 1 && await page.evaluate((r) => window.__table.rackId === r, cueInfo.rack), JSON.stringify({ cueMoved, want: cueInfo.x + 14 }));
+      // horizontal swipe changes rack while scrolled
+      const bare = await barePoint(page);
+      await page.mouse.move(bare.x, bare.y); await page.mouse.down();
+      await page.mouse.move(bare.x - 140, bare.y + 2, { steps: 6 }); await page.mouse.up();
+      await settled(page); await tagsShown(page).catch(() => {}); await page.waitForTimeout(350);
+      ok(`${vp.name}: swipe while scrolled changes rack`, await page.evaluate(() => window.__table.rackId === 'make'), await page.evaluate(() => window.__table.rackId + ' ' + location.hash));
+      // sink a ball while scrolled
+      const sunk = await page.evaluate(() => {
+        const t = window.__table, b = t.byId.mosaic, h = t.world.hole;
+        if (!b || !b.active) return false;
+        b.x = h.x; b.y = h.y + h.r + b.r + 6; b.vx = 0; b.vy = -180; b.z = 0; b.vz = 0; b.air = false; b.immune = 0;
+        t.wake();
+        return true;
+      });
+      await page.waitForFunction(() => window.__went, null, { timeout: 45000 * slow }).catch(() => {});
+      ok(`${vp.name}: ball sunk while scrolled still leaves`, sunk && (await page.evaluate(() => window.__went)) === projById.mosaic.url, String(await page.evaluate(() => window.__went)));
+      await ctx.close();
+    }
+    {
+      // Close must not leave a dead Back step: from a page reached via another page, Back goes to that page.
+      const ctx = await browser.newContext(ctxOpts());
+      const page = await ctx.newPage();
+      await primePage(page);
+      await page.goto(url + 'work/');
+      await page.goto(url);
+      await waitTable(page);
+      await openAll(page);
+      await page.evaluate(() => document.getElementById('allClose').click());
+      await waitListClosed(page);
+      await page.waitForTimeout(250);
+      await page.goBack().catch(() => {});
+      await page.waitForURL('**/work/', { timeout: 15000 * slow }).catch(() => {});
+      ok(`${vp.name}: Close does not leave a dead Back step`, await page.evaluate(() => location.pathname.endsWith('/work/')).catch(() => false), await page.evaluate(() => location.pathname).catch(() => '?'));
+      await ctx.close();
+    }
+    {
+      // returning from a project opened from the list shows a correct table
+      const { ctx, page } = await open(ctxOpts({ allowNav: true }));
+      await page.route('https://squiggle.marcusball.nz/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>project</title><p>project' }));
+      await openAll(page);
+      await page.evaluate(() => document.querySelector('#allList .all__link').click());
+      await page.waitForURL('https://squiggle.marcusball.nz/**', { timeout: 30000 * slow });
+      await page.goBack();
+      await page.waitForFunction(() => window.__table && window.__table.loaded, null, { timeout: SETTLE_TIMEOUT });
+      await waitListClosed(page);
+      const returned = await expectTable(page, `${vp.name}: after returning from a project opened from the list`);
+      ok(`${vp.name}: returning from a project shows the table at the top`, returned.sy === 0 && !returned.listOpen, JSON.stringify({ sy: returned.sy, open: returned.listOpen }));
+      await ctx.close();
+    }
+  }
 }
 
 await browser.close(); server.close();
